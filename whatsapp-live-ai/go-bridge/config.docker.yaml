@@ -1,0 +1,44 @@
+# Go bridge configuration for Docker (used by config.docker.yaml in the image).
+# The bridge connects to the python pipeline by its compose service name.
+
+whatsapp:
+  # SQLite store for the WhatsApp device session (mount a volume at /data).
+  db_path: "/data/wa-voip.db"
+  push_name: "Live AI"
+  os_name: "Mac OS"
+  log_level: "info"
+
+auto_answer: true
+# Reject any caller that is not in the whitelist. Keep this false so unknown
+# callers just ring (never auto-rejected) while you tune the whitelist.
+reject_unknown: false
+
+# Phone-number whitelist (E.164-ish, non-digits are ignored when comparing).
+# Configured via the project root .env: WHATSAPP_WHITELIST (comma-separated).
+whitelist: []
+
+# Optional raw LID whitelist when the LID→phone-number mapping is unavailable.
+# Configured via the project root .env: WHATSAPP_WHITELIST_LIDS (comma-separated).
+whitelist_lids: []
+
+python:
+  # WebSocket endpoint of the Rust audio front (which proxies to voice-pipeline).
+  ws_url: "ws://voice-gateway:8765/audio"
+  connect_timeout_sec: 5
+  reconnect_max_backoff_sec: 10
+  hangup_on_pipeline_failure: false
+
+audio:
+  outbound_queue_frames: 100
+
+# Local HTTP API for outbound announcement calls (used by the daily assistant).
+control:
+  listen: "0.0.0.0:8770"
+  answer_timeout_sec: 30
+  announce_start_delay_ms: 1200  # pause after the callee answers before speaking
+  announce_timeout_sec: 0      # 0 = auto from text length; >0 = fixed (never below auto); -1 = no cap
+
+outbound:
+  # Number dialled when the /call request does not specify a target.
+  # Configured via the project root .env: WHATSAPP_OUTBOUND_NUMBER.
+  number: ""

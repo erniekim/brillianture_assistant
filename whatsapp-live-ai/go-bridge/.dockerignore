@@ -1,0 +1,7 @@
+bridge
+data/
+*.db
+*.db-journal
+*.db-wal
+.git/
+.DS_Store

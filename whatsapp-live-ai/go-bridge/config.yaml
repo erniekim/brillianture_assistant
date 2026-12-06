@@ -1,0 +1,53 @@
+# Go bridge configuration.
+# Copy/edit values then run: ./go-bridge -config go-bridge/config.yaml
+# (all paths are resolved relative to the working directory of the process)
+
+whatsapp:
+  # SQLite store for the WhatsApp device session (QR pairing persists here).
+  db_path: "./data/wa-voip.db"
+  # Push name advertised for this companion device.
+  push_name: "Live AI"
+  # OS string advertised to WhatsApp (whatsmeow DeviceProps.Os).
+  os_name: "Mac OS"
+  # zerolog level: trace | debug | info | warn | error
+  log_level: "info"
+
+# Automatically answer allowed incoming calls.
+auto_answer: true
+# Reject any caller that is not in the whitelist. If false, unknown callers ring
+# forever and are ignored by the bridge.
+reject_unknown: true
+
+# Phone-number whitelist (E.164-ish, non-digits are ignored when comparing).
+# Configured via the project root .env: WHATSAPP_WHITELIST (comma-separated).
+# Example: "+82 10-1234-5678"
+whitelist: []
+
+# Optional whitelist of raw LIDs (e.g. "123456789012345@lid") for cases where the
+# LID→phone-number mapping is unavailable.
+# Configured via the project root .env: WHATSAPP_WHITELIST_LIDS (comma-separated).
+whitelist_lids: []
+
+python:
+  # WebSocket endpoint of the Python audio pipeline.
+  ws_url: "ws://127.0.0.1:8765/audio"
+  connect_timeout_sec: 5
+  reconnect_max_backoff_sec: 10
+  # If true, hang up when the pipeline is unreachable at call start.
+  hangup_on_pipeline_failure: false
+
+audio:
+  # Max TTS frames (60 ms each) buffered for playback before dropping the oldest.
+  outbound_queue_frames: 100
+
+# Local HTTP API for outbound announcement calls (used by the daily assistant).
+control:
+  listen: "0.0.0.0:8770"
+  answer_timeout_sec: 30      # how long to wait for the callee to answer
+  announce_start_delay_ms: 1200  # pause after the callee answers before speaking
+  announce_timeout_sec: 0      # 0 = auto from text length; >0 = fixed (never below auto); -1 = no cap
+
+outbound:
+  # Number dialled when the /call request does not specify a target.
+  # Configured via the project root .env: WHATSAPP_OUTBOUND_NUMBER.
+  number: ""

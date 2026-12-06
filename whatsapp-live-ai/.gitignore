@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Downloaded models / runtime data
+python-pipeline/voices/
+python-pipeline/logs/
+go-bridge/data/
+*.onnx
+*.onnx.json
+
+# Go
+go-bridge/go-bridge
+go-bridge/bridge
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

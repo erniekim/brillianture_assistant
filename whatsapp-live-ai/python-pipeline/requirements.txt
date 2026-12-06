@@ -1,0 +1,10 @@
+# Python audio pipeline dependencies (Python >= 3.11, tested on 3.13 / macOS arm64)
+faster-whisper==1.2.1
+piper-tts==1.8.0
+edge-tts==7.3.1
+webrtcvad-wheels==2.0.14.post1
+websockets==17.2
+numpy==2.5.4
+soxr==1.1.0
+PyYAML==6.0.3
+httpx==0.28.1

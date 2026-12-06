@@ -1,0 +1,25 @@
+[botdetection]
+
+# 검색 서버 앞에 리버스 프록시가 없으므로 X-Forwarded-For를 신뢰하지 않는다.
+ipv4_prefix = 32
+ipv6_prefix = 48
+trusted_proxies = []
+
+[botdetection.ip_limit]
+
+# Docker/사설망 내부 호출은 제한하지 않는다.
+filter_link_local = false
+link_token = false
+
+[botdetection.ip_lists]
+
+block_ip = []
+pass_ip = [
+  '127.0.0.0/8',
+  '10.0.0.0/8',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
+  '::1/128',
+]
+
+pass_searxng_org = true

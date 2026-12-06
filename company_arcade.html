@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Company Arcade Workflow Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Silkscreen:wght@400;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#15171C',
+                        surface: '#1B1E25',
+                        surface2: '#21242C',
+                        accent: '#C98B5A',
+                        neonBlue: '#38bdf8',
+                        neonGreen: '#4ade80',
+                        neonPurple: '#c084fc',
+                        neonYellow: '#facc15'
+                    },
+                    fontFamily: {
+                        pixel: ['Silkscreen', 'cursive', 'monospace'],
+                        sans: ['Inter', 'sans-serif'],
+                        code: ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #15171C; color: #ECEAE5; font-family: 'Inter', sans-serif; overflow: hidden; user-select: none; }
+        .crt-overlay::before {
+            content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            z-index: 10; background-size: 100% 3px, 6px 100%; pointer-events: none; opacity: 0.6;
+        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #15171C; }
+        ::-webkit-scrollbar-thumb { background: #2A2E39; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #C98B5A; }
+        
+        .window-panel {
+            background: #1B1E25;
+            border: 2px solid #2A2E39;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            height: 470px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .window-header {
+            background: #21242C;
+            border-bottom: 2px solid #2A2E39;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body class="bg-darkbg text-gray-200 flex flex-col crt-overlay p-2 max-w-[1920px] mx-auto">
+
+    <!-- Top Console Header -->
+    <header class="bg-surface border border-gray-800 rounded-xl px-4 py-2 mb-2 flex items-center justify-between shadow-lg shrink-0">
+        <div class="flex items-center space-x-3">
+            <div class="w-7 h-7 bg-accent/20 border border-accent rounded-lg flex items-center justify-center text-accent text-sm font-pixel animate-pulse">🎮</div>
+            <div>
+                <h1 class="font-pixel text-xs text-accent tracking-wider flex items-center gap-2">
+                    ARCADE WORKFLOW MAP
+                    <span id="dataModeBadge" class="text-[9px] font-sans px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-bold">⚡ LIVE DATA CONNECTED</span>
+                </h1>
+            </div>
+        </div>
+
+        <button id="btnSound" class="bg-surface2 border border-gray-700 text-gray-300 hover:text-accent p-1.5 rounded-lg text-xs">
+            <i class="fa-solid fa-volume-high" id="soundIcon"></i>
+        </button>
+    </header>
+
+    <!-- Goal & KPI Ribbon -->
+    <div class="bg-surface2 border border-gray-800 rounded-xl px-4 py-1.5 mb-2 flex flex-wrap items-center justify-between text-xs gap-3 shrink-0">
+        <div class="flex items-center gap-2 text-gray-300 font-medium truncate max-w-xl">
+            <span class="text-accent font-pixel text-[10px]">🎯 GOAL:</span>
+            <span id="goalText" class="truncate text-gray-200 text-xs">Preparing project...</span>
+        </div>
+        <div class="flex items-center gap-4 font-code text-[11px]">
+            <div class="flex items-center gap-1.5">
+                <span class="text-gray-400" data-i18n="progress">Progress:</span>
+                <span id="kpiProgressText" class="text-accent font-bold">0%</span>
+                <div class="w-16 h-2 bg-gray-800 rounded-full overflow-hidden border border-gray-700">
+                    <div id="kpiProgressBar" class="h-full bg-accent transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="text-gray-400"><span data-i18n="done">Done:</span> <span id="kpiDoneCount" class="text-neonGreen font-bold">0</span>/<span id="kpiTotalCount" class="text-gray-200">0</span></div>
+        </div>
+    </div>
+
+    <!-- Main Workspace Grid -->
+    <main class="grid grid-cols-12 gap-3 w-full flex-1">
+        
+        <!-- WINDOW 1: 좌측 독립 에이전트 맵 창 -->
+        <section class="col-span-7 window-panel">
+            <div class="window-header">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-yellow-500/80 inline-block"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-green-500/80 inline-block"></span>
+                    <span class="font-pixel text-xs text-accent ml-2">🏢 WINDOW 1: AGENT MAP</span>
+                </div>
+                <span class="text-[10px] text-gray-400"><i class="fa-solid fa-mouse-pointer mr-1"></i> <span data-i18n="click_hint">Click a character for the latest details</span></span>
+            </div>
+            
+            <div class="relative flex-1 bg-darkbg p-1 flex items-center justify-center overflow-hidden">
+                <canvas id="officeCanvas" class="w-full h-full block cursor-pointer rounded-lg border border-gray-800/80"></canvas>
+            </div>
+        </section>
+
+        <!-- WINDOW 2: 우측 독립 실시간 업무 상세 창 -->
+        <section class="col-span-5 window-panel">
+            <div class="window-header">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-yellow-500/80 inline-block"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-green-500/80 inline-block"></span>
+                    <span class="font-pixel text-xs text-sky-400 ml-2">📋 WINDOW 2: LATEST TASK DETAILS</span>
+                </div>
+                
+                <div class="flex gap-1 bg-darkbg p-0.5 rounded-lg border border-gray-700">
+                    <button id="tabBtnInspector" class="px-2 py-0.5 text-[10px] font-bold rounded bg-surface2 text-accent" data-i18n="tab_task">Task Details</button>
+                    <button id="tabBtnKanban" class="px-2 py-0.5 text-[10px] font-bold rounded text-gray-400 hover:text-gray-200" data-i18n="tab_pipeline">Pipeline</button>
+                </div>
+            </div>
+
+            <!-- Tab Content 1: Inspector -->
+            <div id="tabContentInspector" class="p-3 flex-1 flex flex-col gap-2 overflow-y-auto">
+                <div class="flex items-center gap-3 p-2 bg-surface2 border border-gray-700/80 rounded-xl shrink-0">
+                    <div id="inspectorAvatar" class="w-10 h-10 rounded-xl bg-accent/20 border border-accent flex items-center justify-center text-xl shrink-0">🤖</div>
+                    <div class="flex-1 overflow-hidden">
+                        <div class="flex items-center justify-between">
+                            <h3 id="inspectorName" class="font-bold text-xs text-gray-100 truncate" data-i18n="select_member">Select a member</h3>
+                            <span id="inspectorStatusBadge" class="text-[9px] px-2 py-0.5 rounded-full font-bold bg-gray-800 text-gray-400 shrink-0">IDLE</span>
+                        </div>
+                        <p id="inspectorRole" class="text-[11px] text-accent truncate" data-i18n="select_member_hint">Click a character on the map to view the latest task</p>
+                    </div>
+                </div>
+
+                <!-- Workflow Handoff Route -->
+                <div id="workflowRouteContainer" class="bg-darkbg/80 border border-gray-800 rounded-xl p-2 space-y-1 shrink-0 hidden">
+                    <div class="text-[10px] font-pixel text-accent flex items-center justify-between">
+                        <span><i class="fa-solid fa-arrows-split-up-and-left mr-1"></i> WORKFLOW ROUTE</span>
+                        <span id="inspectorStepTag" class="text-gray-400 font-code text-[10px]">LATEST STEP</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center items-center py-1">
+                        <!-- 1. 지시자 (Sender) -->
+                        <div class="bg-surface2 p-1.5 rounded-lg border border-gray-700/60">
+                            <span class="text-[9px] text-sky-400 font-bold" data-i18n="flow_sender">📤 Sender</span>
+                            <div id="flowSenderAvatar" class="text-sm my-0.5">👑</div>
+                            <span id="flowSenderName" class="text-[10px] font-semibold text-gray-200 block truncate">-</span>
+                        </div>
+                        
+                        <!-- 화살표 -->
+                        <div class="text-accent text-center"><i class="fa-solid fa-chevron-right text-xs animate-pulse"></i></div>
+                        
+                        <!-- 2. 수행 담당자 (Assignee) -->
+                        <div class="bg-surface2 p-1.5 rounded-lg border border-accent/60 bg-accent/10">
+                            <span class="text-[9px] text-accent font-bold" data-i18n="flow_assignee">⚙️ Assignee</span>
+                            <div id="flowAssigneeAvatar" class="text-sm my-0.5">🤖</div>
+                            <span id="flowAssigneeName" class="text-[10px] font-semibold text-amber-300 block truncate">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Task Description Box -->
+                <div class="bg-surface2 p-2.5 rounded-xl border border-gray-800 space-y-1 flex-1 flex flex-col min-h-0">
+                    <div id="inspectorTaskTitle" class="text-xs font-bold text-gray-100 truncate shrink-0" data-i18n="task_title">Task: -</div>
+                    <div id="inspectorTaskInstruction" class="text-xs text-gray-300 leading-relaxed bg-darkbg/60 p-2 rounded border border-gray-800/80 font-sans flex-1 overflow-y-auto" data-i18n="no_active_task">
+                        There are no registered or in-progress tasks.
+                    </div>
+                    <div class="flex items-center justify-between pt-1 text-[11px] shrink-0">
+                        <span class="text-gray-400" data-i18n="output_file">Output:</span>
+                        <span id="inspectorOutputFile" class="font-code font-bold text-accent truncate max-w-[180px]">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content 2: Pipeline List -->
+            <div id="tabContentKanban" class="hidden p-2.5 flex-1 flex flex-col gap-2 overflow-y-auto">
+                <div class="text-[11px] font-bold text-gray-300 font-pixel pb-1 border-b border-gray-800 shrink-0">📋 REAL TASKS LIST</div>
+                <div id="kanbanStepList" class="space-y-1.5 flex-1 overflow-y-auto"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- JavaScript Logic -->
+    <script>
+        const ARCADE_I18N = (window.ARCADE_I18N && typeof window.ARCADE_I18N === 'object') ? window.ARCADE_I18N : {};
+        const PERSONA_I18N = (ARCADE_I18N.personas && typeof ARCADE_I18N.personas === 'object') ? ARCADE_I18N.personas : {};
+
+        function tr(key, fallback) {
+            if (typeof ARCADE_I18N[key] === 'string') return ARCADE_I18N[key];
+            return fallback !== undefined ? fallback : key;
+        }
+
+        function trFmt(key, fallback, ...args) {
+            let text = tr(key, fallback);
+            args.forEach((value, idx) => { text = text.split('{' + idx + '}').join(value); });
+            return text;
+        }
+
+        function applyStaticI18n() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                const current = el.textContent.trim();
+                el.textContent = tr(key, current);
+            });
+        }
+
+        const PERSONAS = {
+            CEO: { id: 'CEO', name: (PERSONA_I18N.CEO && PERSONA_I18N.CEO.name) || 'CEO Kang', role: (PERSONA_I18N.CEO && PERSONA_I18N.CEO.role) || 'Executive Approval', avatar: '👑', color: '#facc15', gridX: 400, gridY: 90 },
+            PM: { id: 'PM', name: (PERSONA_I18N.PM && PERSONA_I18N.PM.name) || 'PM Jung', role: (PERSONA_I18N.PM && PERSONA_I18N.PM.role) || 'Project Lead', avatar: '📋', color: '#38bdf8', gridX: 400, gridY: 260 },
+            RESEARCHER: { id: 'RESEARCHER', name: (PERSONA_I18N.RESEARCHER && PERSONA_I18N.RESEARCHER.name) || 'Researcher Kim', role: (PERSONA_I18N.RESEARCHER && PERSONA_I18N.RESEARCHER.role) || 'Research Analysis', avatar: '🕵️‍♂️', color: '#c084fc', gridX: 130, gridY: 130 },
+            ARCHITECT: { id: 'ARCHITECT', name: (PERSONA_I18N.ARCHITECT && PERSONA_I18N.ARCHITECT.name) || 'Architect Park', role: (PERSONA_I18N.ARCHITECT && PERSONA_I18N.ARCHITECT.role) || 'System Design', avatar: '🏗️', color: '#4ade80', gridX: 130, gridY: 380 },
+            DESIGNER: { id: 'DESIGNER', name: (PERSONA_I18N.DESIGNER && PERSONA_I18N.DESIGNER.name) || 'Designer Lee', role: (PERSONA_I18N.DESIGNER && PERSONA_I18N.DESIGNER.role) || 'UX/UI Design', avatar: '🎨', color: '#f472b6', gridX: 270, gridY: 480 },
+            MARKETER: { id: 'MARKETER', name: (PERSONA_I18N.MARKETER && PERSONA_I18N.MARKETER.name) || 'Marketer Choi', role: (PERSONA_I18N.MARKETER && PERSONA_I18N.MARKETER.role) || 'Marketing/Planning', avatar: '📢', color: '#fb923c', gridX: 670, gridY: 400 },
+            SYNTHESIZER: { id: 'SYNTHESIZER', name: (PERSONA_I18N.SYNTHESIZER && PERSONA_I18N.SYNTHESIZER.name) || 'Analyst Han', role: (PERSONA_I18N.SYNTHESIZER && PERSONA_I18N.SYNTHESIZER.role) || 'Data Synthesis', avatar: '🧠', color: '#a7f3d0', gridX: 670, gridY: 150 }
+        };
+
+        let realTasks = [];
+        let projectGoal = tr('waiting_project', 'Waiting for a new project');
+
+        // 더미 데이터 제거 및 데이터 파싱
+        if (window.PROJECT_TASKS_DATA && Array.isArray(window.PROJECT_TASKS_DATA) && window.PROJECT_TASKS_DATA.length > 0) {
+            realTasks = window.PROJECT_TASKS_DATA.map((t, idx) => {
+                const assigned_to = (t.assigned_to || 'PM').toUpperCase();
+                const sender = (t.sender || t.created_by || (idx === 0 ? 'CEO' : window.PROJECT_TASKS_DATA[idx - 1].assigned_to || 'PM')).toUpperCase();
+                const receiver = (t.receiver || (idx + 1 < window.PROJECT_TASKS_DATA.length ? window.PROJECT_TASKS_DATA[idx + 1].assigned_to || 'PM' : 'CEO')).toUpperCase();
+                
+                return {
+                    step: idx + 1,
+                    assigned_to: assigned_to,
+                    sender: sender,
+                    receiver: receiver,
+                    title: t.title || trFmt('default_task_title', 'Task {0}', idx + 1),
+                    instruction: t.instruction || tr('no_task_desc', 'No detailed task description'),
+                    output_file: t.output_file || `output_${idx + 1}.md`,
+                    status: (t.status || 'TODO').toUpperCase()
+                };
+            });
+        } else {
+            // 태스크가 없을 경우 더미 데이터를 주입하지 않고 빈 배열로 유지
+            realTasks = [];
+        }
+
+        if (window.PROJECT_GOAL) projectGoal = window.PROJECT_GOAL;
+        document.getElementById('goalText').innerText = projectGoal;
+
+        function getTaskForPersona(personaId) {
+            const personaTasks = realTasks.filter(t => t.assigned_to === personaId);
+            if (personaTasks.length === 0) return null;
+
+            const inProgress = personaTasks.find(t => t.status === 'IN_PROGRESS');
+            if (inProgress) return inProgress;
+
+            const doneTasks = personaTasks.filter(t => t.status === 'DONE');
+            if (doneTasks.length > 0) {
+                return doneTasks[doneTasks.length - 1];
+            }
+
+            return personaTasks[0];
+        }
+
+        let selectedPersonaId = (realTasks.length > 0 && realTasks[0].assigned_to) ? realTasks[0].assigned_to : 'PM';
+        let isSoundEnabled = true;
+        let activePackets = [];
+        const canvas = document.getElementById('officeCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function getPersona(id) {
+            return PERSONAS[id] || { id, name: trFmt('role_member', '{0} Member', id), role: tr('member_role', 'Member'), avatar: '🤖', color: '#38bdf8', gridX: 400, gridY: 300 };
+        }
+
+        function spawnDataPacket(senderId, receiverId, taskTitle) {
+            const s = getPersona(senderId);
+            const r = getPersona(receiverId);
+            activePackets.push({
+                sx: s.gridX, sy: s.gridY, tx: r.gridX, ty: r.gridY,
+                progress: 0, speed: 0.008, color: s.color, label: taskTitle
+            });
+        }
+
+        function drawCanvas(time) {
+            ctx.fillStyle = '#111318';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 격자 그리기
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            for (let x = 0; x < canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+            for (let y = 0; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+            const scaleX = canvas.width / 800;
+            const scaleY = canvas.height / 600;
+
+            // IN_PROGRESS 상태 업무 데이터 패킷 생성 (발신자 -> 수행자)
+            const activeTasks = realTasks.filter(t => t.status === 'IN_PROGRESS');
+            activeTasks.forEach(task => {
+                const exists = activePackets.some(p => p.label === task.title);
+                if (!exists) {
+                    spawnDataPacket(task.sender, task.assigned_to, task.title);
+                }
+            });
+
+            // 에이전트 노드 랜더링
+            Object.values(PERSONAS).forEach(persona => {
+                const px = persona.gridX * scaleX;
+                const py = persona.gridY * scaleY;
+                const task = getTaskForPersona(persona.id);
+                const isSelected = selectedPersonaId === persona.id;
+                const isInProgress = realTasks.some(t => t.assigned_to === persona.id && t.status === 'IN_PROGRESS');
+
+                const bobY = isInProgress ? Math.sin(time * 10) * 3 : 0;
+
+                if (isInProgress) {
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(px, py - 28 + bobY, 23 + Math.sin(time * 8) * 3, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                if (isSelected) {
+                    ctx.strokeStyle = '#C98B5A';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.arc(px, py, 36, 0, Math.PI * 2); ctx.stroke();
+                }
+
+                ctx.fillStyle = '#1B1E25';
+                ctx.strokeStyle = '#21242C';
+                ctx.beginPath(); ctx.roundRect(px - 26, py - 10, 52, 30, 6); ctx.fill(); ctx.stroke();
+
+                ctx.fillStyle = '#21242C';
+                ctx.strokeStyle = persona.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(px, py - 28 + bobY, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                ctx.font = '15px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(persona.avatar, px, py - 27 + bobY);
+
+                if (task) {
+                    let badge = '⏳';
+                    if (task.status === 'DONE') badge = '✅';
+                    if (task.status === 'IN_PROGRESS') badge = '⚡';
+                    ctx.font = '11px sans-serif'; ctx.fillText(badge, px + 14, py - 36);
+                }
+
+                ctx.fillStyle = '#ECEAE5'; ctx.font = 'bold 10px Inter, sans-serif';
+                ctx.fillText(persona.name, px, py + 36);
+            });
+
+            // 데이터 패킷 이동 애니메이션
+            for (let i = activePackets.length - 1; i >= 0; i--) {
+                const p = activePackets[i];
+                p.progress += p.speed;
+                const startX = p.sx * scaleX, startY = p.sy * scaleY;
+                const targetX = p.tx * scaleX, targetY = p.ty * scaleY;
+
+                const currX = startX + (targetX - startX) * p.progress;
+                const currY = startY + (targetY - startY) * p.progress;
+
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath(); ctx.arc(currX, currY, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '10px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('📨 ' + p.label, currX, currY - 10);
+
+                if (p.progress >= 1) activePackets.splice(i, 1);
+            }
+
+            requestAnimationFrame((t) => drawCanvas(t / 1000));
+        }
+
+        canvas.addEventListener('click', (evt) => {
+            const rect = canvas.getBoundingClientRect();
+            const clickX = evt.clientX - rect.left, clickY = evt.clientY - rect.top;
+            const scaleX = canvas.width / 800, scaleY = canvas.height / 600;
+
+            Object.values(PERSONAS).forEach(p => {
+                if (Math.hypot(clickX - p.gridX * scaleX, clickY - p.gridY * scaleY) < 40) {
+                    selectedPersonaId = p.id;
+                    updateInspectorCard();
+                }
+            });
+        });
+
+        function updateInspectorCard() {
+            const p = getPersona(selectedPersonaId);
+            const task = getTaskForPersona(selectedPersonaId);
+            const routeContainer = document.getElementById('workflowRouteContainer');
+
+            document.getElementById('inspectorAvatar').innerText = p.avatar;
+            document.getElementById('inspectorName').innerText = p.name;
+            document.getElementById('inspectorRole').innerText = p.role;
+
+            if (task) {
+                if (routeContainer) routeContainer.classList.remove('hidden');
+
+                document.getElementById('inspectorStepTag').innerText = trFmt('latest_step', 'STEP {0} (Latest)', task.step);
+                document.getElementById('inspectorTaskTitle').innerText = `STEP ${task.step}. ${task.title}`;
+                document.getElementById('inspectorTaskInstruction').innerText = task.instruction;
+                document.getElementById('inspectorOutputFile').innerText = task.output_file;
+
+                const senderPersona = getPersona(task.sender);
+                const assigneePersona = getPersona(task.assigned_to);
+
+                document.getElementById('flowSenderAvatar').innerText = senderPersona.avatar;
+                document.getElementById('flowSenderName').innerText = senderPersona.name;
+                
+                document.getElementById('flowAssigneeAvatar').innerText = assigneePersona.avatar;
+                document.getElementById('flowAssigneeName').innerText = assigneePersona.name;
+
+                const badge = document.getElementById('inspectorStatusBadge');
+                badge.innerText = task.status;
+                badge.className = task.status === 'DONE' 
+                    ? 'text-[9px] px-2 py-0.5 rounded-full font-bold bg-green-500/20 text-emerald-400' 
+                    : 'text-[9px] px-2 py-0.5 rounded-full font-bold bg-sky-500/20 text-sky-400';
+            } else {
+                if (routeContainer) routeContainer.classList.add('hidden');
+
+                document.getElementById('inspectorTaskTitle').innerText = tr('no_task_history', 'No task history');
+                document.getElementById('inspectorTaskInstruction').innerText = tr('no_task_assigned', 'There are no assigned or completed tasks.');
+                document.getElementById('inspectorOutputFile').innerText = '-';
+
+                const badge = document.getElementById('inspectorStatusBadge');
+                badge.innerText = 'IDLE';
+                badge.className = 'text-[9px] px-2 py-0.5 rounded-full font-bold bg-gray-800 text-gray-400';
+            }
+        }
+
+        function renderKanban() {
+            const list = document.getElementById('kanbanStepList');
+            if (realTasks.length === 0) {
+                list.innerHTML = `<div class="text-xs text-gray-500 text-center py-4">${tr('no_pipeline', 'No task pipeline registered.')}</div>`;
+                return;
+            }
+
+            list.innerHTML = realTasks.map(t => {
+                const s = getPersona(t.sender);
+                const a = getPersona(t.assigned_to);
+                const r = getPersona(t.receiver);
+                return `
+                <div class="bg-surface2 p-2 rounded-lg border border-gray-800 flex flex-col gap-1">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs font-semibold text-gray-200">STEP ${t.step}. ${t.title}</div>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-gray-800 text-accent font-bold">${t.status}</span>
+                    </div>
+                    <div class="text-[10px] text-gray-400 flex items-center gap-1">
+                        <span>📤 ${s.name}</span>
+                        <span>➔</span>
+                        <span class="text-amber-300 font-bold">⚙️ ${a.name}</span>
+                        <span>➔</span>
+                        <span>📥 ${r.name}</span>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        function updateKPIs() {
+            const total = realTasks.length;
+            const done = realTasks.filter(t => t.status === 'DONE').length;
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            document.getElementById('kpiProgressText').innerText = `${pct}%`;
+            document.getElementById('kpiProgressBar').style.width = `${pct}%`;
+            document.getElementById('kpiDoneCount').innerText = done;
+            document.getElementById('kpiTotalCount').innerText = total;
+        }
+
+        document.getElementById('btnSound').addEventListener('click', () => {
+            isSoundEnabled = !isSoundEnabled;
+            document.getElementById('soundIcon').className = isSoundEnabled ? 'fa-solid fa-volume-high text-accent' : 'fa-solid fa-volume-xmark text-gray-500';
+        });
+
+        document.getElementById('tabBtnInspector').addEventListener('click', () => {
+            document.getElementById('tabContentInspector').classList.remove('hidden');
+            document.getElementById('tabContentKanban').classList.add('hidden');
+            document.getElementById('tabBtnInspector').className = 'px-2 py-0.5 text-[10px] font-bold rounded bg-surface2 text-accent';
+            document.getElementById('tabBtnKanban').className = 'px-2 py-0.5 text-[10px] font-bold rounded text-gray-400 hover:text-gray-200';
+        });
+        document.getElementById('tabBtnKanban').addEventListener('click', () => {
+            document.getElementById('tabContentInspector').classList.add('hidden');
+            document.getElementById('tabContentKanban').classList.remove('hidden');
+            document.getElementById('tabBtnKanban').className = 'px-2 py-0.5 text-[10px] font-bold rounded bg-surface2 text-accent';
+            document.getElementById('tabBtnInspector').className = 'px-2 py-0.5 text-[10px] font-bold rounded text-gray-400 hover:text-gray-200';
+        });
+
+        applyStaticI18n();
+        updateKPIs();
+        updateInspectorCard();
+        renderKanban();
+        requestAnimationFrame((t) => drawCanvas(t / 1000));
+    </script>
+</body>
+</html>

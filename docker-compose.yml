@@ -1,0 +1,267 @@
+services:
+     # Memgraph - Graph Database
+  memgraph:
+    image: memgraph/memgraph:latest
+    container_name: memgraph_db
+    ports:
+         - "7687:7687"
+         - "7444:7444"
+         - "3000:3000"
+    volumes:
+         - memgraph_data:/memgraph/data
+         - memgraph_logs:/memgraph/logs
+    restart: unless-stopped
+
+     # SearXNG - Metasearch Engine
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng_search
+    ports:
+         - "8888:8080"
+    environment:
+         - SEARXNG_BASE_URL=http://localhost:8888/
+         - SEARXNG_SECRET=replace_with_secure_random_string
+         - SEARXNG_LIMITER=false
+         - FORCE_OWNERSHIP=false
+    volumes:
+         - ./searxng:/etc/searxng
+    restart: unless-stopped
+
+     # MySQL - Relational Database
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    ports:
+         - "3306:3306"
+    environment:
+         - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+         - MYSQL_ROOT_HOST=%
+         - MYSQL_DATABASE=${MYSQL_DATABASE:-spending_manager}
+         - MYSQL_USER=${MYSQL_USER:-app_user}
+         - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    volumes:
+         - mysql_data:/var/lib/mysql
+         - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    restart: unless-stopped
+    healthcheck:
+        test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+        interval: 10s
+        timeout: 5s
+        retries: 5
+
+     # Redis - Distributed Lock / Cache
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    command: redis-server --requirepass ${REDIS_PASSWORD} --appendonly yes --maxmemory 256mb --maxmemory-policy noeviction
+    # ports:
+    #      - "127.0.0.1:6379:6379"
+    volumes:
+         - redis_data:/data
+    restart: unless-stopped
+    healthcheck:
+        test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 5
+
+     # Chat Agent Service
+  chat-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chat-agent
+    ports:
+         - "5001:5000"
+         - "8501:8501"
+         - "8000:8000"
+         - "8790:8790"
+    environment:
+         - PYTHONUNBUFFERED=1
+         - ICLOUD_APPLE_ID=${ICLOUD_APPLE_ID}
+         - ICLOUD_APP_PASSWORD=${ICLOUD_APP_PASSWORD}
+         # Ollama traffic goes through the studio Rust gateway (pooling/backpressure).
+         - OLLAMA_HOST=http://llm-gateway-studio:11434
+         - OLLAMA_HOST_STUDIO=http://llm-gateway-studio:11434
+         - LLM_SERVER_STUDIO_HOST=http://llm-gateway-studio:11434
+         - WEB_SEARCH_HOST=http://searxng:8080/search
+         - SESSION_MAX_FILE_MB=${SESSION_MAX_FILE_MB:-2}
+         - SESSION_MAX_MESSAGES=${SESSION_MAX_MESSAGES:-500}
+         - SESSION_MAX_TOOL_CALLS=${SESSION_MAX_TOOL_CALLS:-500}
+         - SESSION_MAX_THINKING_MB=${SESSION_MAX_THINKING_MB:-1}
+         - SESSION_UI_MAX_MESSAGES=${SESSION_UI_MAX_MESSAGES:-300}
+         - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+         - MEMGRAPH_URI=bolt://memgraph:7687
+         - MODEL=${MODEL}
+         - MODEL_STUDIO=${MODEL_STUDIO}
+         - MODEL_HEARTBEAT=${MODEL_HEARTBEAT}
+         - AGENT_BROWSER_MODEL=${AGENT_BROWSER_MODEL:-}
+         # Voice API (WhatsApp live calls -> handle_unified_message, port 5000 -> host 5001)
+         - VOICE_API_PORT=5000
+         - VOICE_USER_ID=${VOICE_USER_ID}
+         # Voice routing: nimble decides fast-LLM vs full agent
+         - VOICE_ROUTER_SERVER=${VOICE_ROUTER_SERVER:-studio}
+         - VOICE_ROUTER_DEFAULT=${VOICE_ROUTER_DEFAULT:-agent}
+         - VOICE_FAST_SERVER=${VOICE_FAST_SERVER:-studio}
+         # Phone-first daily brief: outbound WhatsApp call, then Telegram
+         - VOICE_DAILY_CALL_ENABLED=${VOICE_DAILY_CALL_ENABLED:-1}
+         - VOICE_DAILY_CALL_USER_ID=${VOICE_DAILY_CALL_USER_ID:-}
+         - VOICE_DAILY_CALL_SUMMARY=${VOICE_DAILY_CALL_SUMMARY:-1}
+         - VOICE_DAILY_CALL_MAX_CHARS=${VOICE_DAILY_CALL_MAX_CHARS:-240}
+         - VOICE_DAILY_CALL_SUMMARY_MODEL=${VOICE_DAILY_CALL_SUMMARY_MODEL:-}
+         - VOICE_DAILY_CALL_SUMMARY_PROMPT_KO=${VOICE_DAILY_CALL_SUMMARY_PROMPT_KO:-}
+         - VOICE_DAILY_CALL_SUMMARY_PROMPT_EN=${VOICE_DAILY_CALL_SUMMARY_PROMPT_EN:-}
+         - VOICE_BRIDGE_URL=${VOICE_BRIDGE_URL:-http://whatsapp-bridge:8770}
+         - VOICE_CALL_TARGET=${VOICE_CALL_TARGET:-}
+         - VOICE_CALL_TARGETS=${VOICE_CALL_TARGETS:-}
+         - VOICE_CALL_TARGETS_FILE=${VOICE_CALL_TARGETS_FILE:-}
+         - VOICE_CALL_TIMEOUT_SEC=${VOICE_CALL_TIMEOUT_SEC:-}
+         # TTS cleanup: spell out symbols and non-Korean/English scripts before speaking
+         - VOICE_TTS_CLEAN=${VOICE_TTS_CLEAN:-1}
+         - VOICE_TTS_CLEAN_MODEL=${VOICE_TTS_CLEAN_MODEL:-}
+         - VOICE_TTS_PROMPT_KO=${VOICE_TTS_PROMPT_KO:-}
+         - VOICE_TTS_PROMPT_EN=${VOICE_TTS_PROMPT_EN:-}
+         - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+         - MYSQL_DATABASE=${MYSQL_DATABASE:-spending_manager}
+         - CODE_WORK_DIR=/workspace/coding
+         - WIKI_EXCLUDE_DIRS=${WIKI_EXCLUDE_DIRS:-common,streamlit_user,projects}
+         - PROJECT_DIR=/app
+         - ENABLE_SPEND_LOGGING=false
+         - CHROMA_PATH=/app/storage/chroma
+         - QDRANT_PATH=/app/storage/qdrant
+         - RAYON_NUM_THREADS=1
+         - TOKIO_WORKER_THREADS=1
+         - HOST_MAC_USER=${MAC_USER:-$(whoami)}
+         - HOST_MAC_IP=host.docker.internal
+         - HOST_SSH_KEY=/root/.ssh/opencode_agent
+         - OPENCODE_MODEL=${OPENCODE_MODEL:-}
+         - BROWSER_CDP_URL=${BROWSER_CDP_URL:-http://host.docker.internal:9222}
+         - CHROME_DEVTOOLS_MCP_SLIM=${CHROME_DEVTOOLS_MCP_SLIM:-1}
+         - AGENT_API_HOST=0.0.0.0
+         - AGENT_API_PORT=8790
+         - AGENT_API_TOKEN=${AGENT_API_TOKEN:-}
+         - CHROME_DEVTOOLS_MCP_ALLOW_UNRESTRICTED_PATHS=${CHROME_DEVTOOLS_MCP_ALLOW_UNRESTRICTED_PATHS:-1}
+         - CHROME_JOB_TIMEOUT=${CHROME_JOB_TIMEOUT:-1800}
+         - CHROME_CONNECT_TIMEOUT=${CHROME_CONNECT_TIMEOUT:-120}
+         - CHROME_MAX_ATTEMPTS=${CHROME_MAX_ATTEMPTS:-5}
+         - CHROME_MAX_ITERATIONS=${CHROME_MAX_ITERATIONS:-40}
+         - CHROME_HITL_TIMEOUT=${CHROME_HITL_TIMEOUT:-600}
+         - CHROME_CDP_PROBE_TIMEOUT=${CHROME_CDP_PROBE_TIMEOUT:-3}
+    volumes:
+         - ~/.ssh/opencode_agent:/root/.ssh/opencode_agent:ro
+         - ./storage:/app/storage
+         - ./sessions:/app/sessions
+         - chroma_data:/app/storage/chroma
+         - qdrant_data:/app/storage/qdrant
+         - ./MEMORY.md:/app/MEMORY.md
+         - ./TOPICS.md:/app/TOPICS.md
+         - ./mcp_config.json:/app/mcp_config.json:ro
+         - ./.env:/app/.env
+         - ./Business/Execution_Dashboard:/app/Business/Execution_Dashboard
+         - ${CODE_WORK_DIR_HOST:-${HOME}/LLM_Auto_generation_project}:/workspace/coding
+         - hf_cache:/root/.cache/huggingface
+    restart: unless-stopped
+    depends_on:
+         - memgraph
+         - searxng
+         - mysql
+         - redis
+         - llm-gateway-studio
+    extra_hosts:
+         - "host.docker.internal:host-gateway"
+
+     # Rust LLM gateway: pooled upstream connections, bounded concurrency,
+     # connect retries and streaming pass-through.
+  llm-gateway-studio:
+    build:
+      context: ./rust
+      dockerfile: llm-gateway/Dockerfile
+    container_name: llm-gateway-studio
+    environment:
+         - LLM_GATEWAY_NAME=studio
+         - LLM_GATEWAY_LISTEN=0.0.0.0:11434
+         - LLM_GATEWAY_UPSTREAM=${STUDIO_OLLAMA_URL:-http://192.168.219.140:11434}
+         - LLM_GATEWAY_MAX_CONCURRENCY=${LLM_GATEWAY_MAX_CONCURRENCY:-8}
+         - LLM_GATEWAY_QUEUE_TIMEOUT_SEC=${LLM_GATEWAY_QUEUE_TIMEOUT_SEC:-60}
+         - LLM_GATEWAY_CONNECT_TIMEOUT_SEC=${LLM_GATEWAY_CONNECT_TIMEOUT_SEC:-10}
+         - LLM_GATEWAY_RETRIES=${LLM_GATEWAY_RETRIES:-2}
+    extra_hosts:
+         - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+     # WhatsApp live-call audio pipeline (VAD → STT → Spending Manager agent → TTS)
+  voice-pipeline:
+    build:
+      context: ./whatsapp-live-ai/python-pipeline
+      dockerfile: Dockerfile
+    container_name: voice-pipeline
+    environment:
+         - PYTHONUNBUFFERED=1
+         # Spending Manager voice bridge (routes transcripts into handle_unified_message)
+         - SPENDING_API_URL=http://chat-agent:5000/voice
+    volumes:
+         - ./whatsapp-live-ai/python-pipeline/voices:/app/voices
+         - ./whatsapp-live-ai/python-pipeline/logs:/app/logs
+         - pipeline_hf_cache:/root/.cache/huggingface
+    depends_on:
+         - chat-agent
+    restart: unless-stopped
+    extra_hosts:
+         - "host.docker.internal:host-gateway"
+
+     # Rust real-time audio front: 16 kHz resampling, energy VAD telemetry and a
+     # bounded outbound jitter buffer. Sits between the Go bridge and the Python
+     # pipeline so neither side needs code changes.
+  voice-gateway:
+    build:
+      context: ./rust
+      dockerfile: voice-gateway/Dockerfile
+    container_name: voice-gateway
+    environment:
+         - VOICE_GATEWAY_LISTEN=0.0.0.0:8765
+         - VOICE_GATEWAY_UPSTREAM=ws://voice-pipeline:8765/audio
+         - VOICE_GATEWAY_MAX_CONNECTIONS=${VOICE_GATEWAY_MAX_CONNECTIONS:-4}
+         # Target jitter depth in 60 ms frames (3 ≈ 180 ms).
+         - VOICE_GATEWAY_JITTER_FRAMES=${VOICE_GATEWAY_JITTER_FRAMES:-3}
+         # 0 = transparent pass-through (Python already paces TTS). Set ~57 to
+         # let the Rust buffer smooth upstream bursts.
+         - VOICE_GATEWAY_PACE_MS=${VOICE_GATEWAY_PACE_MS:-0}
+         - VOICE_GATEWAY_VAD_THRESHOLD=${VOICE_GATEWAY_VAD_THRESHOLD:-0.015}
+    depends_on:
+         - voice-pipeline
+    restart: unless-stopped
+
+     # WhatsApp call bridge (Go): answers calls and streams PCM to voice-pipeline
+  whatsapp-bridge:
+    build:
+      context: ./whatsapp-live-ai/go-bridge
+      dockerfile: Dockerfile
+    container_name: whatsapp-bridge
+    command: ["-config", "/app/config.docker.yaml"]
+    environment:
+         # Whitelist and default outbound number come from the root .env file.
+         - WHATSAPP_WHITELIST=${WHATSAPP_WHITELIST:-}
+         - WHATSAPP_WHITELIST_LIDS=${WHATSAPP_WHITELIST_LIDS:-}
+         - WHATSAPP_OUTBOUND_NUMBER=${WHATSAPP_OUTBOUND_NUMBER:-}
+    ports:
+         # Control API for host-mode agents (run_agent_chat.sh -> localhost:8770)
+         - "127.0.0.1:8770:8770"
+    volumes:
+         # Persistent WhatsApp device session (QR pairing is kept here).
+         - ./whatsapp-live-ai/go-bridge/data:/data
+    depends_on:
+         - voice-gateway
+    restart: unless-stopped
+    extra_hosts:
+         - "host.docker.internal:host-gateway"
+
+volumes:
+  hf_cache:
+  pipeline_hf_cache:
+  chroma_data:
+  qdrant_data:
+  memgraph_data:
+  memgraph_logs:
+  searxng_settings:
+  mysql_data:
+  redis_data:

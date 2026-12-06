@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+
+# Node / build artifacts
+node_modules/
+dist/
+build/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Local configuration and secrets
+.env
+!.env.example
+.env.*
+client_secret*.json
+kis_token*.json
+
+# Runtime data and logs
+sessions/
+storage/
+Business/
+trace_logs/
+backup/
+*.log
+*.tar.gz
+
+# Generated media and assets
+*.mp4
+agent_generated_assets/
+
+# Ignored for now (tracked files remain tracked)
+*.json
+!workflow_api.json
+!mcp_config.json
+# Rust build artifacts
+rust/target/
+
+# Model weights and packaged apps
+*.pt
+*.dmg
+!Brillianture Assistant-1.0.0.dmg
