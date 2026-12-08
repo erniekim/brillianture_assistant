@@ -16,7 +16,7 @@ if [[ ! -f .env ]]; then
     exit 1
   fi
   echo "📝 .env created from .env.example."
-  echo "   Fill in required values (TELEGRAM_BOT_TOKEN, ALLOWED_USERS, OLLAMA_HOST, MYSQL_ROOT_PASSWORD, REDIS_PASSWORD, ...), then rerun this script."
+  echo "   Fill in required values (AGENT_API_TOKEN, TELEGRAM_BOT_TOKEN, ALLOWED_USERS, OLLAMA_HOST, MYSQL_ROOT_PASSWORD, REDIS_PASSWORD, ...), then rerun this script."
   exit 1
 fi
 
