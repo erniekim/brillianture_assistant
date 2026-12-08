@@ -1,4 +1,4 @@
-# Dockerfile - WhatsApp live-call audio pipeline (VAD → STT → Spending Manager → TTS)
+# Dockerfile - WhatsApp live-call audio pipeline (VAD → STT → Brillianture Assistant → TTS)
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \

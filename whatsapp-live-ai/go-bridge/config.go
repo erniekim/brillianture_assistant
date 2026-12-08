@@ -43,7 +43,7 @@ type AudioConfig struct {
 	OutboundQueueFrames int `yaml:"outbound_queue_frames"`
 }
 
-// ControlConfig is the local HTTP API used by the Spending Manager agent to
+// ControlConfig is the local HTTP API used by the Brillianture Assistant agent to
 // trigger outbound announcement calls.
 type ControlConfig struct {
 	Listen               string `yaml:"listen"`

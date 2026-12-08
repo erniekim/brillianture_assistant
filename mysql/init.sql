@@ -1,5 +1,5 @@
 -- =====================================================================
--- Spending Manager MySQL initial script
+-- Brillianture Assistant MySQL initial script
 -- docker-compose.yml의 ./mysql/init.sql
 -- =====================================================================
 

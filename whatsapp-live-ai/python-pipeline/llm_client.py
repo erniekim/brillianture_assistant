@@ -103,7 +103,7 @@ class LLMClient:
         return self._extract_reply(data)
 
     async def notify_call_end(self, session_id: str) -> None:
-        """Tell the Spending bridge a call ended (lets it send the lesson summary)."""
+        """Tell the Brillianture Assistant bridge a call ended (lets it send the lesson summary)."""
         if self.cfg.mode != "spending" or not session_id:
             return
         url = (os.getenv("SPENDING_API_URL") or self.cfg.url).rstrip("/")
@@ -124,7 +124,7 @@ class LLMClient:
     ) -> AsyncIterator[dict[str, Any]]:
         """Yield speakable segments as ``{"text", "lang"?, "hangup"?}`` dicts.
 
-        The Spending bridge may send several segments and may override the TTS
+        The Brillianture Assistant bridge may send several segments and may override the TTS
         language per segment (for example the English tutor mode), or suppress
         the pipeline's hangup-phrase check with ``hangup: False``.
         """
@@ -137,9 +137,9 @@ class LLMClient:
     async def _spending_stream(
         self, messages: list[dict[str, str]], lang: str, session_id: str
     ) -> AsyncIterator[dict[str, Any]]:
-        """Stream reply segments from the Spending Manager voice bridge (NDJSON).
+        """Stream reply segments from the Brillianture Assistant voice bridge (NDJSON).
 
-        The Spending Manager keeps conversation history per ``session_id`` on its
+        The Brillianture Assistant keeps conversation history per ``session_id`` on its
         side, so only the newest user turn is sent. It answers simple requests
         directly with the LLM and streams an acknowledgement followed by the
         agent's answer for complex ones.

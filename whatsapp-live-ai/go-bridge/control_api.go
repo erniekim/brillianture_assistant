@@ -17,7 +17,7 @@ type callRequest struct {
 	Target string `json:"target"`
 }
 
-// newControlServer exposes a small local HTTP API used by the Spending Manager
+// newControlServer exposes a small local HTTP API used by the Brillianture Assistant
 // assistant to place an outbound call that reads an announcement aloud.
 func newControlServer(cfg *Config, mgr *callManager, log zerolog.Logger) *http.Server {
 	mux := http.NewServeMux()

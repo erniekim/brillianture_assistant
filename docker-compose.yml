@@ -189,7 +189,7 @@ services:
          - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
-     # WhatsApp live-call audio pipeline (VAD → STT → Spending Manager agent → TTS)
+     # WhatsApp live-call audio pipeline (VAD → STT → Brillianture Assistant → TTS)
   voice-pipeline:
     build:
       context: ./whatsapp-live-ai/python-pipeline
@@ -197,7 +197,7 @@ services:
     container_name: voice-pipeline
     environment:
          - PYTHONUNBUFFERED=1
-         # Spending Manager voice bridge (routes transcripts into handle_unified_message)
+         # Brillianture Assistant voice bridge (routes transcripts into handle_unified_message)
          - SPENDING_API_URL=http://chat-agent:5000/voice
     volumes:
          - ./whatsapp-live-ai/python-pipeline/voices:/app/voices

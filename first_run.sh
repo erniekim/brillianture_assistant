@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# first_run.sh - Spending Manager first-run bootstrap (Docker-based)
+# first_run.sh - Brillianture Assistant first-run bootstrap (Docker-based)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-echo "=== Spending Manager first-run setup (Docker) ==="
+echo "=== Brillianture Assistant first-run setup (Docker) ==="
 
 # 1. .env
 if [[ ! -f .env ]]; then
@@ -58,7 +58,7 @@ for i in $(seq 1 60); do
 done
 
 echo ""
-echo "✅ Spending Manager is up."
+echo "✅ Brillianture Assistant is up."
 echo "   Streamlit web UI : http://localhost:8501"
 echo "   Static dashboard : http://localhost:8000"
 echo "   Agent HTTP API   : http://localhost:8790/api/health"

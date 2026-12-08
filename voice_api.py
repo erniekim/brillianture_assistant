@@ -39,7 +39,7 @@ Environment
 -----------
 VOICE_API_HOST            bind address (default 0.0.0.0)
 VOICE_API_PORT            bind port (default 5000)
-VOICE_USER_ID             Spending Manager user id used for voice calls (must be in ALLOWED_USERS)
+VOICE_USER_ID             Brillianture Assistant user id used for voice calls (must be in ALLOWED_USERS)
 VOICE_MODEL               optional model override for the agent path
 VOICE_FAST_SERVER         Ollama server profile for the fast path (default mini)
 VOICE_FAST_MODEL          model for the fast path (default MODEL env / chat agent model)

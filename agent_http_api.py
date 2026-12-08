@@ -3,49 +3,52 @@ agent_http_api.py
 =================
 Thin HTTP/JSON control API for the Brillianture chat agent.
 
-이 모듈은 에이전트 프로세스 **안에서** 실행되어야 한다.
-``chat_agent.py`` 가 이미 올려놓은 ``shared_env`` 의 공유 큐 / 파일시스템 /
-Streamlit 세션 상태를 그대로 사용하기 위해서이다.
+This module must run **inside** the agent process so it can directly reuse
+the shared queues, filesystem, and Streamlit session state from ``shared_env``
+already initialized by ``chat_agent.py``.
 
-실행 방법
----------
-1) 에이전트 통합 (권장): ``chat_agent.py`` 에서::
+How to Run
+----------
+1) Agent integration (recommended): In ``chat_agent.py``::
 
        from agent_http_api import start_agent_http_api
        start_agent_http_api()
 
-2) 독립 실행 (디버깅용)::
+2) Standalone execution (for debugging)::
 
        AGENT_BASE_DIR=/path/to/brillianture_assistant python3 agent_http_api.py
 
-환경 변수
----------
-AGENT_API_HOST     바인드 주소 (기본 127.0.0.1)
-AGENT_API_PORT     포트 (기본 8790)
-AGENT_API_TOKEN    설정 시 모든 API(/api/health 제외)에 Bearer 인증 요구
-AGENT_BASE_DIR     에이전트 저장소 경로 (기본: 이 파일이 위치한 디렉터리)
-OPENAI_PROXY_SERVER  /v1 프록시 대상 서버명 (기본 studio = 맥 스튜디오)
-OPENAI_PROXY_MODEL   요청에 model 이 없을 때 기본 모델
-OPENAI_PROXY_TIMEOUT 업스트림 타임아웃 초 (기본 600)
+Environment Variables
+---------------------
+AGENT_API_HOST       Bind address (default: 127.0.0.1)
+AGENT_API_PORT       Port (default: 8790)
+AGENT_API_TOKEN      When set, requires Bearer authentication for all APIs (except /api/health).
+                     If unset, /api/env requests are rejected with 401.
+AGENT_BASE_DIR       Path to the agent repository (default: directory containing this file)
+OPENAI_PROXY_SERVER  Target server name for the /v1 proxy (default: studio = Mac Studio)
+OPENAI_PROXY_MODEL   Default model when ``model`` is omitted from the request
+OPENAI_PROXY_TIMEOUT Upstream timeout in seconds (default: 600)
 
-OpenAI 호환 LLM 서빙
---------------------
-이 서버는 맥 스튜디오 Ollama 를 OpenAI 규격으로 그대로 중계한다.
-다른 앱에서 OpenAI SDK 를 아래처럼 설정하면 맥 스튜디오 LLM 을 직접 쓸 수 있다::
+OpenAI-Compatible LLM Serving
+-----------------------------
+This server proxies Mac Studio Ollama directly using the OpenAI specification.
+Other applications can use the Mac Studio LLM directly by configuring the OpenAI SDK as follows::
 
     from openai import OpenAI
-    client = OpenAI(base_url="http://<이 서버 IP>:8790/v1", api_key=AGENT_API_TOKEN)
+    client = OpenAI(base_url="http://<this-server-IP>:8790/v1", api_key=AGENT_API_TOKEN)
     client.chat.completions.create(model="qwen3.5:27b", messages=[...])
 
-지원 엔드포인트: ``GET /v1/models``, ``GET /v1/models/{id}``,
+Supported endpoints: ``GET /v1/models``, ``GET /v1/models/{id}``,
 ``POST /v1/chat/completions``, ``POST /v1/completions``, ``POST /v1/embeddings``.
-``stream=true`` 인 경우 SSE 로 그대로 스트리밍한다.
+When ``stream=true``, responses stream directly via SSE.
 
-보안
----
-기본은 loopback 전용이다. LAN 에서 다른 맥의 앱이 접근하려면
-``AGENT_API_HOST=0.0.0.0`` 와 ``AGENT_API_TOKEN`` 을 반드시 함께 설정한다.
-``.env`` 값을 읽고 쓸 수 있으므로 토큰 없이 외부 노출을 하지 말 것.
+Security
+--------
+Loopback-only by default. To allow apps on other Macs over the LAN to connect,
+you must configure both ``AGENT_API_HOST=0.0.0.0`` and ``AGENT_API_TOKEN``.
+Do not expose this server externally without a token, as it can read and write ``.env`` values.
+If no token is set, ``GET /api/env`` and ``PUT /api/env/{key}`` are rejected with 401 (fail-closed).
+Other endpoints continue to work without a token.
 """
 
 from __future__ import annotations
@@ -839,10 +842,17 @@ class AgentAPIHandler(BaseHTTPRequestHandler):
     def _authorized(self) -> bool:
         api = getattr(self.server, "api", None)
         token = getattr(api, "token", "") if api else ""
-        if not token:
-            return True
         path = urlparse(self.path).path
         if path in ("/api/health", "/health", "/healthz"):
+            return True
+        if not token:
+            # Fail-closed for .env access: without a configured token,
+            # GET/PUT /api/env must never execute (they read/write secrets).
+            # Other endpoints keep their previous behaviour (open when no
+            # token is set) so a token-less local setup keeps working.
+            if path == "/api/env" or path.startswith("/api/env/"):
+                print("⛔ [AgentAPI] /api/env denied: AGENT_API_TOKEN is not configured", flush=True)
+                return False
             return True
         auth = self.headers.get("Authorization", "")
         return auth.strip() == f"Bearer {token}"

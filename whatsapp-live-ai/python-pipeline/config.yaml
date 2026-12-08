@@ -68,11 +68,11 @@ tts:
 
 llm:
   mode: "spending"        # openai | ollama | custom | spending (route to Spending Manager handle_unified_message)
-  # Spending Manager voice bridge. Overridable with SPENDING_API_URL env var.
+  # Brillianture Assistant voice bridge. Overridable with SPENDING_API_URL env var.
   url: "http://chat-agent:5000/voice"
-  model: ""               # unused in spending mode (the agent picks its own model)
+  model: ""               # unused in Brillianture Assistant mode (the agent picks its own model)
   timeout_sec: 300.0      # fast replies are instant; the agent path may run tools
-  max_history_turns: 12   # unused in spending mode (history is kept by the agent)
+  max_history_turns: 12   # unused in Brillianture Assistant mode (history is kept by the agent)
   # Dot path into the JSON response for custom mode; empty tries common fields.
   response_path: ""
   system_prompt_ko: "당신은 친절한 전화 상담원입니다. 자연스럽고 간결하게 한국어로 답하세요. 한 번에 두세 문장으로 말하세요."
