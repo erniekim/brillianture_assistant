@@ -1,8 +1,34 @@
 # Brillianture Assistant
 
-> A personal AI agent platform you can talk to via Telegram, a web UI, and phone calls (WhatsApp)
+[![GitHub stars](https://img.shields.io/github/stars/erniekim/brillianture_assistant?style=social)](https://github.com/erniekim/brillianture_assistant)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/erniekim/brillianture_assistant/blob/main/LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-local%20LLM-blue)
 
-Brillianture Assistant is a project that ties a local LLM (Ollama) together with a household budget, inventory, schedule, mail, stocks, wiki, document writing, image/video generation, and autonomous agents into a single conversational interface.
+> **Your whole day, in one conversation.**
+>
+> One Telegram message plans your day. Give it one goal, and a small team of agents builds the report.
+> Your data never leaves your home — local LLM, self-hosted on your own machine.
+>
+> If you self-host, star it — it helps others find it.
+
+## Watch it in action
+
+| | | |
+|---|---|---|
+| [![User Assist — one message plans your day](https://i.ytimg.com/vi/slhTA_0InFQ/hqdefault.jpg)](https://www.youtube.com/shorts/slhTA_0InFQ) | [![Company Mode — one goal, a team of agents](https://i.ytimg.com/vi/jM7qYpU6F_Q/hqdefault.jpg)](https://www.youtube.com/shorts/jM7qYpU6F_Q) | [![WhatsApp morning call — just answer](https://i.ytimg.com/vi/LL-fMQ5SpEA/hqdefault.jpg)](https://www.youtube.com/shorts/LL-fMQ5SpEA) |
+| **/user_assist** — 10 seconds | **Company Mode** — 10 seconds | **WhatsApp call** — 10 seconds |
+
+Full walkthrough (3:40): [Brillianture Assistant — Your Whole Day, in One Conversation](https://www.youtube.com/watch?v=VnAogNIwYh4)
+
+## Run it in 3 steps
+
+1. Clone it: `git clone https://github.com/erniekim/brillianture_assistant.git && cd brillianture_assistant`
+2. `./first_run.sh` — creates `.env` from `.env.example`, then stops so you can fill in your values (Telegram token, Ollama host, DB passwords).
+3. Edit `.env`, then run `./first_run.sh` again — Docker brings up MySQL, Redis, Memgraph, SearXNG, and the agent.
+
+On a Mac? [Download Brillianture Assistant-1.0.0.dmg](https://github.com/erniekim/brillianture_assistant/raw/main/mac_app/Brillianture%20Assistant-1.0.0.dmg) (2.63 MB) — open it and drag the app to /Applications. Full Mac app setup is in [§14 below](#14-mac-app-brillianture-assistant).
+
+Full setup, every environment variable, and troubleshooting are below — start with [Quick Start](#3-quick-start-docker-recommended).
 
 This document is written for **people installing the project for the first time** and for **people who need to configure each environment variable themselves**. All example values are placeholders, so replace them with your own.
 
@@ -1317,7 +1343,7 @@ Check that MYSQL_ROOT_PASSWORD in .env matches the actual MySQL root password. M
 
 ### Do not expose the .env API
 
-If AGENT_API_TOKEN is empty, authentication for the .env read/write API passes. Always set a token and do not expose port 8790 externally.
+If AGENT_API_TOKEN is empty, GET/PUT /api/env are refused with 401 (fail-closed). To read or write .env through the API, set a token — and do not expose port 8790 externally.
 
 ### Redis Authentication Error
 

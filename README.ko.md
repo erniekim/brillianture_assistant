@@ -1,8 +1,34 @@
 # Brillianture Assistant
 
-> 텔레그램, 웹 UI, 전화(WhatsApp)로 대화하는 개인용 AI 에이전트 플랫폼
+[![GitHub stars](https://img.shields.io/github/stars/erniekim/brillianture_assistant?style=social)](https://github.com/erniekim/brillianture_assistant)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/erniekim/brillianture_assistant/blob/main/LICENSE)
+![Self-hosted](https://img.shields.io/badge/self--hosted-local%20LLM-blue)
 
-Brillianture Assistant는 로컬 LLM(Ollama)을 중심으로 가계부, 재고, 일정, 메일, 주식, 위키, 문서 작성, 이미지/영상 생성, 자율 에이전트를 하나의 대화형 인터페이스에서 사용할 수 있게 묶은 프로젝트입니다.
+> **하루 전체를, 하나의 대화로.**
+>
+> 텔레그램 메시지 하나로 오늘 하루가 계획됩니다. 목표 하나를 주면 작은 에이전트 팀이 리포트를 만듭니다.
+> 데이터는 집을 떠나지 않습니다 — 로컬 LLM, 내 컴퓨터에서 직접 호스팅합니다.
+>
+> 직접 호스팅한다면 스타를 눌러주세요. 다른 사람들이 찾는 데 도움이 됩니다.
+
+## 영상으로 보기
+
+| | | |
+|---|---|---|
+| [![User Assist — 메시지 하나로 하루 계획](https://i.ytimg.com/vi/slhTA_0InFQ/hqdefault.jpg)](https://www.youtube.com/shorts/slhTA_0InFQ) | [![Company Mode — 목표 하나, 에이전트 팀](https://i.ytimg.com/vi/jM7qYpU6F_Q/hqdefault.jpg)](https://www.youtube.com/shorts/jM7qYpU6F_Q) | [![WhatsApp 아침 전화 — 받기만 하세요](https://i.ytimg.com/vi/LL-fMQ5SpEA/hqdefault.jpg)](https://www.youtube.com/shorts/LL-fMQ5SpEA) |
+| **/user_assist** — 10초 | **Company Mode** — 10초 | **WhatsApp 통화** — 10초 |
+
+전체 영상 (3:40): [Brillianture Assistant — Your Whole Day, in One Conversation](https://www.youtube.com/watch?v=VnAogNIwYh4)
+
+## 3단계로 실행하기
+
+1. 클론: `git clone https://github.com/erniekim/brillianture_assistant.git && cd brillianture_assistant`
+2. `./first_run.sh` — `.env.example`에서 `.env`를 만들고 멈춥니다. 값(텔레그램 토큰, Ollama 호스트, DB 비밀번호)을 채우세요.
+3. `.env`를 수정한 뒤 `./first_run.sh`를 다시 실행 — Docker가 MySQL, Redis, Memgraph, SearXNG, 에이전트를 띄웁니다.
+
+맥을 쓰나요? [Brillianture Assistant-1.0.0.dmg 다운로드](https://github.com/erniekim/brillianture_assistant/raw/main/mac_app/Brillianture%20Assistant-1.0.0.dmg) (2.63 MB) — 열고 앱을 /Applications로 드래그하세요. 자세한 맥 앱 설정은 아래 [§14](#14-맥-앱-brillianture-assistant)를 보세요.
+
+전체 설정, 모든 환경 변수, 문제 해결은 아래에 있습니다 — [빠른 시작](#3-빠른-시작-docker-권장)부터 보세요.
 
 이 문서는 **처음 설치하는 사람**과 **각 환경 변수를 직접 설정해야 하는 사람**을 기준으로 작성되었습니다. 예시 값은 모두 플레이스홀더이므로 실제 값으로 바꿔 사용하세요.
 
@@ -1318,7 +1344,7 @@ docker compose exec mysql mysql -uroot -p
 
 ### .env API가 외부에 노출되지 않게
 
-- AGENT_API_TOKEN을 비워두면 .env 읽기·쓰기 API 인증이 통과한다. 토큰을 반드시 설정하고, 8790번 포트를 외부에 노출하지 않는다.
+- AGENT_API_TOKEN을 비워두면 GET/PUT /api/env는 401로 거부된다. .env를 API로 읽고 쓰려면 토큰을 설정해야 하고, 8790번 포트를 외부에 노출하지 않는다.
 
 ### Redis 인증 오류
 
