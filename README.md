@@ -2,7 +2,7 @@
 
 > A personal AI agent platform you can talk to via Telegram, a web UI, and phone calls (WhatsApp)
 
-Spending Manager is a project that ties a local LLM (Ollama) together with a household budget, inventory, schedule, mail, stocks, wiki, document writing, image/video generation, and autonomous agents into a single conversational interface.
+Brillianture Assistant is a project that ties a local LLM (Ollama) together with a household budget, inventory, schedule, mail, stocks, wiki, document writing, image/video generation, and autonomous agents into a single conversational interface.
 
 This document is written for **people installing the project for the first time** and for **people who need to configure each environment variable themselves**. All example values are placeholders, so replace them with your own.
 
@@ -205,7 +205,7 @@ ollama pull qwen3:14b
 
 ```bash
 git clone <YOUR_REPOSITORY_URL>
-cd "Spending Manager"
+cd brillianture_assistant
 ```
 
 ### 3.3 Create the `.env` File
@@ -1028,7 +1028,7 @@ Every night the system analyzes the last 24 hours of traces, sessions, and notif
 | `STUDIO_OLLAMA_URL` | Used by Compose to override `OLLAMA_HOST_STUDIO` and `LLM_SERVER_STUDIO_HOST` |
 | `SEARXNG_SECRET` | SearXNG secret. Change in `docker-compose.yml` |
 | `BROWSER_CDP_URL` | Compose default is `http://host.docker.internal:9222` |
-| `SPENDING_API_URL` | Spending Manager voice API called by the voice pipeline |
+| `SPENDING_API_URL` | Brillianture Assistant voice API called by the voice pipeline |
 
 ### 5.16 Agent HTTP API (Mac app control)
 
@@ -1100,7 +1100,7 @@ Caller
    ⇄ Go bridge (whatsmeow/meowcaller)
    ⇄ WebSocket
    ⇄ Python pipeline (VAD → STT → LLM/Agent → TTS)
-   ⇄ Spending Manager voice API
+   ⇄ Brillianture Assistant voice API
 ```
 
 ### 7.1 Go Bridge Configuration
@@ -1158,7 +1158,7 @@ Scan the QR code shown in the logs from your phone's WhatsApp → **Linked devic
 
 1. Incoming call → whitelist check → auto-answer
 2. Go bridge sends 16kHz mono PCM over WebSocket
-3. Python: VAD → STT → Spending Manager voice API → TTS
+3. Python: VAD → STT → Brillianture Assistant voice API → TTS
 4. When the user starts speaking, playback stops according to the barge-in setting
 
 ---
@@ -1184,7 +1184,7 @@ Backup example:
 
 ```bash
 # Back up important data
-tar -czf spending-manager-backup.tar.gz \
+tar -czf brillianture-assistant-backup.tar.gz \
   .env \
   storage \
   sessions \

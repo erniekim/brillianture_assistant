@@ -2,7 +2,7 @@
 
 > 텔레그램, 웹 UI, 전화(WhatsApp)로 대화하는 개인용 AI 에이전트 플랫폼
 
-Spending Manager는 로컬 LLM(Ollama)을 중심으로 가계부, 재고, 일정, 메일, 주식, 위키, 문서 작성, 이미지/영상 생성, 자율 에이전트를 하나의 대화형 인터페이스에서 사용할 수 있게 묶은 프로젝트입니다.
+Brillianture Assistant는 로컬 LLM(Ollama)을 중심으로 가계부, 재고, 일정, 메일, 주식, 위키, 문서 작성, 이미지/영상 생성, 자율 에이전트를 하나의 대화형 인터페이스에서 사용할 수 있게 묶은 프로젝트입니다.
 
 이 문서는 **처음 설치하는 사람**과 **각 환경 변수를 직접 설정해야 하는 사람**을 기준으로 작성되었습니다. 예시 값은 모두 플레이스홀더이므로 실제 값으로 바꿔 사용하세요.
 
@@ -205,7 +205,7 @@ ollama pull qwen3:14b
 
 ```bash
 git clone <YOUR_REPOSITORY_URL>
-cd "Spending Manager"
+cd brillianture_assistant
 ```
 
 ### 3.3 `.env` 파일 만들기
@@ -1028,7 +1028,7 @@ python3 launch_agent_chrome.py --check   # 두 엔드포인트 확인
 | `STUDIO_OLLAMA_URL` | Compose에서 `OLLAMA_HOST_STUDIO`, `LLM_SERVER_STUDIO_HOST`를 덮어쓸 때 사용 |
 | `SEARXNG_SECRET` | SearXNG 시크릿. `docker-compose.yml`에서 변경 |
 | `BROWSER_CDP_URL` | Compose 기본값은 `http://host.docker.internal:9222` |
-| `SPENDING_API_URL` | 음성 파이프라인이 호출할 Spending Manager 음성 API |
+| `SPENDING_API_URL` | 음성 파이프라인이 호출할 Brillianture Assistant 음성 API |
 
 ### 5.16 에이전트 HTTP API (맥 앱 제어)
 
@@ -1100,7 +1100,7 @@ WhatsApp 연동은 선택 사항입니다. 비공식 라이브러리(whatsmeow)�
    ⇄ Go bridge (whatsmeow/meowcaller)
    ⇄ WebSocket
    ⇄ Python pipeline (VAD → STT → LLM/Agent → TTS)
-   ⇄ Spending Manager voice API
+   ⇄ Brillianture Assistant voice API
 ```
 
 ### 7.1 Go 브리지 설정
@@ -1159,7 +1159,7 @@ docker compose logs -f whatsapp-bridge
 
 1. 수신 통화 → 화이트리스트 확인 → 자동 응답
 2. Go 브리지가 16kHz mono PCM을 WebSocket으로 전송
-3. Python: VAD → STT → Spending Manager 음성 API → TTS
+3. Python: VAD → STT → Brillianture Assistant 음성 API → TTS
 4. 사용자가 말을 시작하면 barge-in 설정에 따라 재생 중단
 
 ---
@@ -1185,7 +1185,7 @@ docker compose logs -f whatsapp-bridge
 
 ```bash
 # 중요 데이터 백업
-tar -czf spending-manager-backup.tar.gz \
+tar -czf brillianture-assistant-backup.tar.gz \
   .env \
   storage \
   sessions \
