@@ -1404,6 +1404,26 @@ docker compose up -d --force-recreate chat-agent
 - `python.ws_url`이 컨테이너 이름(`ws://voice-pipeline:8765/audio`)인지 확인
 - Python 파이프라인의 `llm.mode`가 `spending`이고 `url`이 `http://chat-agent:5000/voice`인지 확인
 
+### WhatsApp 브리지가 `Client outdated (405)`로 실패
+
+증상: 브리지 로그에 `Client outdated (405) connect failure (client version: 2.3000.xxxxxxxxxx)`가 뜨고, `whatsapp disconnected` 후 60초 만에 `not connected`로 종료됩니다.
+
+원인: WhatsApp이 `go.mod`에 고정된 hypermeow 라이브러리에 박힌 WhatsApp Web 클라이언트 버전을 거부한 것입니다. WhatsApp은 최소 허용 버전을 몇 주마다 올리기 때문에, 고정된 버전은 결국 낡습니다.
+
+해결: 라이브러리를 업데이트하고 다시 빌드합니다. `@latest`가 아니라 `@main`으로 받아야 합니다 — hypermeow의 버전 태그는 전부 철회된 상태입니다.
+
+```bash
+cd whatsapp-live-ai/go-bridge
+docker run --rm -v "$PWD:/src" -w /src golang:1.26-alpine sh -c "go get github.com/polymorfa/hypermeow@main github.com/purpshell/meowcaller@main && go mod tidy"
+cd ../..
+docker compose up -d --build whatsapp-bridge
+docker compose logs -f whatsapp-bridge
+```
+
+QR을 다시 찍을 필요는 없습니다. 세션은 `/data` 볼륨에 있어 리빌드 후에도 유지됩니다.
+
+재발 방지: 2026년 12월부터 브리지는 시작할 때마다 `web.whatsapp.com`에서 현재 WhatsApp Web 버전을 가져와 적용합니다 (`whatsapp.go`: `GetLatestVersion` + `SetWAVersion`, 실패 시 내장 버전으로 폴백). 따라서 고정된 버전이 낡아도 405가 나지 않습니다. 다만 WhatsApp이 프로토콜 자체를 바꾸면 라이브러리 업데이트가 여전히 필요합니다.
+
 ### 빌드가 너무 느리거나 메모리 부족
 
 - Docker Desktop 메모리를 8GB 이상으로 설정

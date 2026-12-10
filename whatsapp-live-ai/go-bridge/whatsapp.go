@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	whatsmeow "github.com/polymorfa/hypermeow"
 	"github.com/polymorfa/hypermeow/proto/waCompanionReg"
@@ -41,6 +43,20 @@ func newWhatsAppClient(ctx context.Context, cfg *Config, log zerolog.Logger) (*w
 	}
 
 	client := whatsmeow.NewClient(device, waLogger)
+
+	// WhatsApp rejects stale client versions with 405, and the version baked
+	// into a pinned library goes stale every few weeks. Fetch the current
+	// version from web.whatsapp.com on every start so this can never 405 the
+	// connect again. Falls back to the bundled version when the fetch fails.
+	fetchCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	latest, fetchErr := whatsmeow.GetLatestVersion(fetchCtx, http.DefaultClient)
+	cancel()
+	if fetchErr == nil && latest != nil && !latest.IsZero() && store.GetWAVersion().LessThan(*latest) {
+		store.SetWAVersion(*latest)
+		log.Info().Str("wa_version", latest.String()).Msg("using latest WhatsApp Web version")
+	} else if fetchErr != nil {
+		log.Warn().Err(fetchErr).Msg("could not fetch latest WhatsApp Web version; using bundled version")
+	}
 
 	// Advertise a desktop-like companion so call media is negotiated normally.
 	// Matches meowcaller's reference: only set DeviceProps.Os + platform, do NOT

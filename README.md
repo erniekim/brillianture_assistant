@@ -1403,6 +1403,26 @@ To change a port in use, modify `ports` in `docker-compose.yml`.
 - Confirm that `python.ws_url` uses the container name (`ws://voice-pipeline:8765/audio`)
 - Confirm that the Python pipeline's `llm.mode` is `spending` and `url` is `http://chat-agent:5000/voice`
 
+### WhatsApp Bridge Fails with `Client outdated (405)`
+
+Symptoms: the bridge logs `Client outdated (405) connect failure (client version: 2.3000.xxxxxxxxxx)`, then `whatsapp disconnected`, and exits with `not connected` after 60 seconds.
+
+Cause: WhatsApp rejects the WhatsApp Web client version baked into the pinned hypermeow library (`whatsapp-live-ai/go-bridge/go.mod`). WhatsApp raises the minimum accepted version every few weeks, so any pinned version eventually goes stale.
+
+Fix: update the libraries and rebuild. Use `@main`, not `@latest` — all hypermeow version tags are retracted.
+
+```bash
+cd whatsapp-live-ai/go-bridge
+docker run --rm -v "$PWD:/src" -w /src golang:1.26-alpine sh -c "go get github.com/polymorfa/hypermeow@main github.com/purpshell/meowcaller@main && go mod tidy"
+cd ../..
+docker compose up -d --build whatsapp-bridge
+docker compose logs -f whatsapp-bridge
+```
+
+No QR re-pairing is needed: the session lives in the `/data` volume and survives the rebuild.
+
+Prevention: since Dec 2026 the bridge fetches the current WhatsApp Web version from `web.whatsapp.com` on every start (`whatsapp.go`: `GetLatestVersion` + `SetWAVersion`, falling back to the bundled version), so a stale pinned version no longer causes a 405. The library itself still needs an occasional bump when WhatsApp changes the protocol.
+
 ### Build Is Too Slow or Runs Out of Memory
 
 - Set Docker Desktop memory to 8GB or more
