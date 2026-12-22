@@ -328,7 +328,7 @@ async def autonomous_stock_heartbeat_dynamic():
                 client=shared_env.kis_real_client,
                 stock_code=stock['code'],
                 stock_name=stock['name'],
-                llm_url=shared_env.get_server_host("studio"),
+                llm_url=shared_env.get_server_host(os.getenv("DECISION_SERVER") or "studio"),
                 account_no=shared_env.kis_real_client.cano,
             )
             print(i18n.localize(f"✅ [{stock['name']}] 분석 완료: {result}", f"✅ [{stock['name']}] Analysis complete: {result}"))

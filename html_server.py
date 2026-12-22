@@ -39,6 +39,10 @@ class CustomHTTPRequestHandler(SimpleHTTPRequestHandler):
             return
         super().do_HEAD()
 
+    def log_message(self, fmt, *args):
+        ua = self.headers.get("User-Agent", "-") if getattr(self, "headers", None) else "-"
+        print(f'🌐 [HTML Server] {self.address_string()} {fmt % args} UA="{ua}"', flush=True)
+
 def run_html_server(target_dir: str, port: int = 8000):
     """Static web server runner based on OUTPUT_BASE_DIR."""
     try:

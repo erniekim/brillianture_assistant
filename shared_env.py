@@ -1651,17 +1651,32 @@ def format_to_telegram_html(text, max_len=3000):
         text = "..." + text[-max_len:]
 
     # 2. Basic escaping (most important: replace <, >, &, etc. with text)
+    text = re.sub(r'<br\s*/?>', '\n', text, flags=re.IGNORECASE)
+    text = re.sub(r'</?(?:b|strong)>',
+                  lambda m: '\x01/B\x01' if m.group(0).startswith('</') else '\x01B\x01',
+                  text, flags=re.IGNORECASE)
+    text = re.sub(r'</?(?:i|em)>',
+                  lambda m: '\x01/I\x01' if m.group(0).startswith('</') else '\x01I\x01',
+                  text, flags=re.IGNORECASE)
     safe_text = html.escape(text)
 
     # 3. Bold (**text** -> <b>text</b>)
     # Use non-greedy matching to prevent unclosed **
     safe_text = re.sub(r'\*\*(.*?)\*\*', r'<b>\1</b>', safe_text)
+    safe_text = (safe_text
+                 .replace('\x01B\x01', '<b>').replace('\x01/B\x01', '</b>')
+                 .replace('\x01I\x01', '<i>').replace('\x01/I\x01', '</i>'))
+    safe_text = safe_text.replace('<b><b>', '<b>').replace('</b></b>', '</b>')
 
     # 4. Table handling
     lines = safe_text.split('\n')
     formatted_lines = []
     for line in lines:
-        if '|' in line and '---' not in line:
+        header = re.match(r'^\s*#{1,6}\s+(.*)$', line)
+        if header:
+            title = header.group(1).strip()
+            formatted_lines.append(title if title.startswith('<b>') else f'<b>{title}</b>')
+        elif '|' in line and '---' not in line:
             cells = [cell.strip() for cell in line.split('|') if cell.strip()]
             if cells:
                 formatted_lines.append("• " + " : ".join(cells))
@@ -1674,10 +1689,12 @@ def format_to_telegram_html(text, max_len=3000):
 
     # 5. [Key] Force-repair unclosed tags
     # If <b> is open at the end of truncated text without </b>, append it
-    open_tags = result.count('<b>')
-    close_tags = result.count('</b>')
-    if open_tags > close_tags:
-        result += '</b>'
+    for tag in ('b', 'i'):
+        while result.count(f'</{tag}>') > result.count(f'<{tag}>'):
+            result = result.replace(f'</{tag}>', '', 1)
+        missing = result.count(f'<{tag}>') - result.count(f'</{tag}>')
+        if missing > 0:
+            result += f'</{tag}>' * missing
         
     return result
 
@@ -2218,13 +2235,14 @@ async def check_should_log_user_input(user_input: str, llm_url: str = "http://lo
     """
     Nimble SystemOne을 통해 입력 내용이 user_log 저장 대상인지(True/False)만 판단합니다.
     """
+    model = (llm_model or os.getenv("DECISION_MODEL") or "nimble").strip()
     nimble_url = llm_url.rstrip("/") + "/v1/systemone"
     cleaned_input = user_input.strip() if user_input else ""
     if not cleaned_input:
         return False
 
     payload = {
-        "model": llm_model,
+        "model": model,
         "state": {
             "user_input": cleaned_input,
             "word_count": len(cleaned_input.split()),
@@ -2258,7 +2276,7 @@ async def check_should_continue_tool_calls(
     assistant_output: str,
     user_input: str = "",
     llm_url: str = "http://localhost:11434",
-    llm_model: str = "nimble"
+    llm_model: str | None = None
 ) -> bool:
     """
     Nimble SystemOne을 통해 LLM이 툴 호출 없이 반환한 응답이
@@ -2267,13 +2285,14 @@ async def check_should_continue_tool_calls(
     True  -> 아직 툴을 호출하지 않았고 사용자 요청이 완료되지 않았으므로 재요청 필요
     False -> 완전한 최종 답변/질문/인사 등 추가 툴 실행이 불필요
     """
+    model = (llm_model or os.getenv("DECISION_MODEL") or "nimble").strip()
     nimble_url = llm_url.rstrip("/") + "/v1/systemone"
     cleaned_output = assistant_output.strip() if assistant_output else ""
     if not cleaned_output:
         return False
 
     payload = {
-        "model": llm_model,
+        "model": model,
         "state": {
             "user_input": (user_input or "").strip(),
             "assistant_output": cleaned_output,

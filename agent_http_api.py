@@ -712,6 +712,69 @@ class AgentAPIServer:
             raise LookupError("session not found")
         return data
 
+    # -- App push -------------------------------------------------------------
+    def register_push_token(self, payload: dict) -> dict:
+        import apns_push
+
+        config = apns_push.get_config()
+        return apns_push.register_token(
+            config["token_store"],
+            payload.get("device_token", ""),
+            platform=str(payload.get("platform", "ios") or "ios"),
+            bundle_id=str(payload.get("bundle_id", "") or ""),
+        )
+
+    def place_app_voice_call(self, payload: dict) -> dict:
+        import apns_push
+        import voice_call_pending
+
+        text = str(payload.get("text", "") or "").strip()
+        if not text:
+            raise ValueError("text is required")
+        session_id = str(payload.get("session_id", "") or "").strip() or str(uuid.uuid4())
+        lang = str(payload.get("lang", "ko") or "ko").strip() or "ko"
+        # Always record a pending call first: the app polls for it in the
+        # background (polling fallback), and APNs is the fast path on top.
+        voice_call_pending.record_call(
+            voice_call_pending.default_store_path(), session_id, text, lang=lang
+        )
+        config = apns_push.get_config()
+        result = apns_push.send_voice_call(config, session_id, text, lang=lang)
+        out = {
+            "status": "ok",
+            "session_id": session_id,
+            "pending": True,
+            "pushed": result.get("pushed", 0),
+            "failed": result.get("failed", 0),
+            "removed": result.get("removed", []),
+        }
+        # APNs is best-effort: the pending record above is the delivery
+        # guarantee (polling), so an APNs failure is a warning, not a 503.
+        if result.get("status") == "error":
+            out["warning"] = result.get("error", "apns failed")
+        elif result.get("warning"):
+            out["warning"] = result["warning"]
+        return out
+
+    def get_pending_voice_call(self, session_id: str | None = None) -> dict:
+        import voice_call_pending
+
+        pending = voice_call_pending.get_pending(
+            voice_call_pending.default_store_path(), session_id=session_id
+        )
+        return {"pending": pending}
+
+    def ack_pending_voice_call(self, payload: dict) -> dict:
+        import voice_call_pending
+
+        session_id = str(payload.get("session_id", "") or "").strip()
+        if not session_id:
+            raise ValueError("session_id is required")
+        acked = voice_call_pending.ack_call(
+            voice_call_pending.default_store_path(), session_id
+        )
+        return {"status": "ok", "acked": acked}
+
     # -- Health -------------------------------------------------------------
     def health(self) -> dict:
         try:
@@ -790,6 +853,7 @@ FEATURES = [
     {"id": "projects", "label": "프로젝트", "endpoints": ["GET /api/projects", "POST /api/projects", "POST /api/projects/{id}/start", "POST /api/projects/{id}/stop"]},
     {"id": "agents", "label": "컴퍼니 에이전트", "endpoints": ["GET /api/company-agents", "POST /api/company-agents", "PUT /api/company-agents/{key}", "DELETE /api/company-agents/{key}"]},
     {"id": "sessions", "label": "세션", "endpoints": ["GET /api/sessions", "GET /api/sessions/{id}"]},
+    {"id": "voice-call", "label": "앱 음성 호출", "endpoints": ["POST /api/push/register", "POST /api/voice/call", "GET /api/voice/pending", "POST /api/voice/pending/ack"]},
     {"id": "settings", "label": "설정", "endpoints": ["GET /api/config", "POST /api/language", "GET /api/env", "PUT /api/env/{key}"]},
 ]
 
@@ -922,6 +986,29 @@ class AgentAPIHandler(BaseHTTPRequestHandler):
                     return self._send_error_json(400, "message is required")
                 job_id = api.submit_chat(payload)
                 return self._send_json({"job_id": job_id, "status": "queued"}, status=202)
+            if method == "POST" and path == "/api/push/register":
+                payload = self._read_json()
+                try:
+                    return self._send_json(api.register_push_token(payload))
+                except ValueError as e:
+                    return self._send_error_json(400, str(e))
+            if method == "POST" and path == "/api/voice/call":
+                payload = self._read_json()
+                try:
+                    return self._send_json(api.place_app_voice_call(payload))
+                except ValueError as e:
+                    return self._send_error_json(400, str(e))
+                except RuntimeError as e:
+                    return self._send_error_json(503, str(e))
+            if method == "GET" and path == "/api/voice/pending":
+                session_id = (query.get("session_id") or [None])[0]
+                return self._send_json(api.get_pending_voice_call(session_id))
+            if method == "POST" and path == "/api/voice/pending/ack":
+                payload = self._read_json()
+                try:
+                    return self._send_json(api.ack_pending_voice_call(payload))
+                except ValueError as e:
+                    return self._send_error_json(400, str(e))
             if method == "GET" and path.startswith("/api/jobs/"):
                 job_id = unquote(path[len("/api/jobs/"):])
                 job = api.get_job(job_id)

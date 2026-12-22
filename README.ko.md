@@ -1188,6 +1188,51 @@ docker compose logs -f whatsapp-bridge
 3. Python: VAD → STT → Brillianture Assistant 음성 API → TTS
 4. 사용자가 말을 시작하면 barge-in 설정에 따라 재생 중단
 
+### 7.5 앱 음성 호출 (AgentChat, APNs 경유)
+
+WhatsApp은 비공식 라이브러리를 써서 언제든 거부될 수 있다(10절 `Client outdated (405)` 참고). 서버 발신 음성 통화는 AgentChat 아이폰 앱이 우선 경로다. 서버가 Apple Push Notification을 보내면 앱이 해당 세션의 보이스 모드를 열고, 대화는 기존 `POST /voice` NDJSON 흐름(`voice_api.py`)으로 이어진다. STT/TTS는 폰에서 그대로 하고, 별도 통화 화면은 만들지 않는다.
+
+```text
+트리거(예: 아침 브리프)
+   → POST /api/voice/call (8790)
+   → APNs 푸시 (apns_push.py)
+   → AgentChat 앱 → 보이스 모드 → POST /voice
+```
+
+설정:
+
+1. Apple Developer 포털에서 APNs 키(.p8)를 만들고 Key ID와 Team ID를 확인한다. .p8 파일은 한 번만 다운로드할 수 있으니 잘 보관한다.
+2. `storage/apns/AuthKey_<KEYID>.p8`에 둔다 (`storage/`는 gitignore 대상이고 컨테이너에 bind-mount된다).
+3. `.env`에 아래를 넣고 에이전트를 재빌드한다 (`docker compose up -d --build chat-agent`):
+
+```dotenv
+APNS_KEY_ID=<KEYID>
+APNS_TEAM_ID=<TEAMID>
+APNS_KEY_FILE=storage/apns/AuthKey_<KEYID>.p8
+APNS_BUNDLE_ID=com.brillianture.agentchat
+APNS_ENV=sandbox      # 직접 설치한 개발 빌드는 sandbox, TestFlight/App Store는 production
+APNS_PUSH_TYPE=alert  # alert(기본) 또는 voip (앱에 PushKit + CallKit이 있을 때만)
+```
+
+4. 앱이 device token을 `POST /api/push/register`로 한 번 등록한다 (`AGENT_API_TOKEN`이 설정돼 있으면 Bearer 필요). 토큰은 `storage/push_tokens.json`에 저장되고, Apple이 410 Gone을 돌려준 토큰은 자동으로 지워진다.
+
+확인:
+
+```bash
+curl -s -X POST http://<LAN-IP>:8790/api/voice/call \
+  -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "안녕, 오늘 일정 알려줄게", "lang": "ko"}'
+# → {"status": "ok", "pushed": 1, ...} 이면 성공, 폰에 배너가 와야 한다.
+# pushed 0이면 등록된 토큰이 아직 없다는 뜻, 503이면 APNs 미설정이다.
+```
+
+폴링 폴백 (개발자 등록 없이도 됨): `POST /api/voice/call`은 APNs 시도 전에 대기 중인 전화 기록(`storage/voice_calls_pending.json`, 유효 60분, 세션별로 따로 보관해서 한 사람의 브리프가 다른 사람의 기록을 덮지 않는다)도 남긴다. 앱이 백그라운드 새로고침으로 `GET /api/voice/pending`(자기 전화만 보려면 `?session_id=user_assistant_<id>`)을 확인하고, 대기 중인 전화가 있으면 로컬 알림을 띄운 뒤 보이스 모드를 열면 `POST /api/voice/pending/ack`로 기록을 지운다. 깨우는 시간은 iOS가 정해서 정시 보장은 안 된다. 놓친 전화를 뒤늦게라도 잡아주는 그물이다.
+
+아침 브리프: `chat_user_assistant.py`의 `announce_daily_update_by_call`(`process_user_assistant`에서 호출)이 압축한 브리프를 전화로 읽어준다. `VOICE_DAILY_CALL_VIA_APP=1`이면 WhatsApp 대신 앱으로 걸고, 기본값 0은 앱의 푸시+폴링 업데이트를 확인할 때까지 WhatsApp을 유지한다. 앱 세션은 `user_assistant_<텔레그램 user_id>`다.
+
+제한: 푸시는 어디서든 앱을 깨우지만, 그 뒤의 보이스 세션은 아이폰이 서버와 같은 LAN에 있을 때만 된다(집 와이파이). VPN이나 공개 엔드포인트 없이는 외출 중에는 안 된다.
+
 ---
 
 ## 8. 데이터 저장 위치와 백업

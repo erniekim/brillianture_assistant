@@ -33,8 +33,12 @@ watchdog
 mcp
 holidays
 websocket-client>=1.5.0
+httpx[http2]
+PyJWT[crypto]  # APNs provider JWT (ES256) for AgentChat voice calls (apns_push.py)
 moviepy>=1.0.3
 numpy>=1.22.0
 gtts
 redis>=5.0.0
+qdrant_client
 aioredis
+streamlit

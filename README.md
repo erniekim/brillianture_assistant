@@ -1187,6 +1187,76 @@ Scan the QR code shown in the logs from your phone's WhatsApp → **Linked devic
 3. Python: VAD → STT → Brillianture Assistant voice API → TTS
 4. When the user starts speaking, playback stops according to the barge-in setting
 
+### 7.5 App Voice Calls (AgentChat via APNs)
+
+WhatsApp uses an unofficial library and can be rejected at any time (see
+§10, `Client outdated (405)`). The AgentChat iPhone app is the preferred path
+for server-initiated voice calls: the server sends an Apple Push Notification,
+the app opens voice mode for that session, and the conversation continues over
+the existing `POST /voice` NDJSON flow (`voice_api.py`). STT/TTS stay on the
+phone; there is no separate call screen.
+
+```text
+Trigger (e.g. daily brief)
+   → POST /api/voice/call (8790)
+   → APNs push (apns_push.py)
+   → AgentChat app → voice mode → POST /voice
+```
+
+Setup:
+
+1. Create an APNs key (.p8) in the Apple Developer portal and note its Key ID
+   and your Team ID. A .p8 file can be downloaded only once — keep it safe.
+2. Place it at `storage/apns/AuthKey_<KEYID>.p8` (`storage/` is gitignored
+   and bind-mounted into the container).
+3. Set these in `.env` and rebuild the agent (`docker compose up -d --build chat-agent`):
+
+```dotenv
+APNS_KEY_ID=<KEYID>
+APNS_TEAM_ID=<TEAMID>
+APNS_KEY_FILE=storage/apns/AuthKey_<KEYID>.p8
+APNS_BUNDLE_ID=com.brillianture.agentchat
+APNS_ENV=sandbox      # dev-built app; use production for TestFlight / App Store
+APNS_PUSH_TYPE=alert  # alert (default) or voip (only with PushKit + CallKit in the app)
+```
+
+4. The app registers its device token once via `POST /api/push/register`
+   (Bearer token required when `AGENT_API_TOKEN` is set). Tokens are stored in
+   `storage/push_tokens.json`; tokens Apple reports as gone (HTTP 410) are
+   removed automatically.
+
+Verify:
+
+```bash
+curl -s -X POST http://<LAN-IP>:8790/api/voice/call \
+  -H "Authorization: Bearer $AGENT_API_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"text": "Good morning, here is your schedule", "lang": "ko"}'
+# → {"status": "ok", "pushed": 1, ...} — a banner should arrive on the phone.
+# pushed 0 means no device token is registered yet; 503 means APNs is not configured.
+```
+
+Polling fallback (works without an Apple Developer membership): every
+`POST /api/voice/call` also records a pending call
+(`storage/voice_calls_pending.json`, 60-minute TTL, kept per session so one
+user's brief cannot overwrite another's) before trying APNs.
+The app checks `GET /api/voice/pending` from a background refresh task
+(optionally `?session_id=user_assistant_<id>` for its own call) and
+shows a local notification when a call is waiting, then clears it with
+`POST /api/voice/pending/ack` after opening voice mode. Timing is not
+guaranteed — iOS decides when the refresh runs — so this is a catch-up net,
+not an alarm.
+
+Daily brief: `announce_daily_update_by_call` in `chat_user_assistant.py`
+(called from `process_user_assistant`) reads the compressed brief aloud.
+`VOICE_DAILY_CALL_VIA_APP=1` sends it to the app instead of WhatsApp;
+the default 0 keeps WhatsApp until the app's push + polling update is
+verified. The app session is `user_assistant_<telegram_user_id>`.
+
+Limit: the push wakes the app anywhere, but the voice session itself needs
+the phone on the same LAN as the server (home Wi-Fi). It does not work away
+from home without a VPN or a public endpoint.
+
 ---
 
 ## 8. Data Locations and Backup

@@ -96,15 +96,29 @@ services:
          - MODEL_STUDIO=${MODEL_STUDIO}
          - MODEL_HEARTBEAT=${MODEL_HEARTBEAT}
          - AGENT_BROWSER_MODEL=${AGENT_BROWSER_MODEL:-}
+         - HEARTBEAT_NIMBLE_SERVER=${HEARTBEAT_NIMBLE_SERVER:-studio}
+         - HEARTBEAT_NIMBLE_MODEL=${HEARTBEAT_NIMBLE_MODEL:-nimble}
+         - HEARTBEAT_NIMBLE_HOST=${HEARTBEAT_NIMBLE_HOST:-}
+         - HEARTBEAT_NIMBLE_ENABLED=${HEARTBEAT_NIMBLE_ENABLED:-1}
+         - HEARTBEAT_NIMBLE_TIMEOUT=${HEARTBEAT_NIMBLE_TIMEOUT:-5}
+         # Decision model (SystemOne) for shared_env checks; set in .env to override.
+         - DECISION_MODEL=${DECISION_MODEL:-nimble}
+         - DECISION_SERVER=${DECISION_SERVER:-studio}
          # Voice API (WhatsApp live calls -> handle_unified_message, port 5000 -> host 5001)
          - VOICE_API_PORT=5000
          - VOICE_USER_ID=${VOICE_USER_ID}
          # Voice routing: nimble decides fast-LLM vs full agent
          - VOICE_ROUTER_SERVER=${VOICE_ROUTER_SERVER:-studio}
+         - VOICE_ROUTER_MODEL=${VOICE_ROUTER_MODEL:-nimble}
+         - VOICE_ROUTER_HOST=${VOICE_ROUTER_HOST:-}
          - VOICE_ROUTER_DEFAULT=${VOICE_ROUTER_DEFAULT:-agent}
          - VOICE_FAST_SERVER=${VOICE_FAST_SERVER:-studio}
          # Phone-first daily brief: outbound WhatsApp call, then Telegram
+         # Phone-first daily brief: outbound call (WhatsApp or AgentChat app), then Telegram
          - VOICE_DAILY_CALL_ENABLED=${VOICE_DAILY_CALL_ENABLED:-1}
+         # Daily brief delivery: 0 = WhatsApp call (current), 1 = AgentChat app call (APNs + polling fallback).
+         # Flip to 1 only after the app's UPDATE 02 (push + polling) is installed and verified.
+         - VOICE_DAILY_CALL_VIA_APP=${VOICE_DAILY_CALL_VIA_APP:-0}
          - VOICE_DAILY_CALL_USER_ID=${VOICE_DAILY_CALL_USER_ID:-}
          - VOICE_DAILY_CALL_SUMMARY=${VOICE_DAILY_CALL_SUMMARY:-1}
          - VOICE_DAILY_CALL_MAX_CHARS=${VOICE_DAILY_CALL_MAX_CHARS:-240}
@@ -116,6 +130,13 @@ services:
          - VOICE_CALL_TARGETS=${VOICE_CALL_TARGETS:-}
          - VOICE_CALL_TARGETS_FILE=${VOICE_CALL_TARGETS_FILE:-}
          - VOICE_CALL_TIMEOUT_SEC=${VOICE_CALL_TIMEOUT_SEC:-}
+         # App voice calls (AgentChat via APNs) — .p8 key file lives under ./storage/apns/ (bind-mounted, never committed)
+         - APNS_KEY_ID=${APNS_KEY_ID:-}
+         - APNS_TEAM_ID=${APNS_TEAM_ID:-}
+         - APNS_KEY_FILE=${APNS_KEY_FILE:-}
+         - APNS_BUNDLE_ID=${APNS_BUNDLE_ID:-com.brillianture.agentchat}
+         - APNS_ENV=${APNS_ENV:-sandbox}
+         - APNS_PUSH_TYPE=${APNS_PUSH_TYPE:-alert}
          # TTS cleanup: spell out symbols and non-Korean/English scripts before speaking
          - VOICE_TTS_CLEAN=${VOICE_TTS_CLEAN:-1}
          - VOICE_TTS_CLEAN_MODEL=${VOICE_TTS_CLEAN_MODEL:-}

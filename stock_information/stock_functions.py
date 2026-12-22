@@ -274,7 +274,7 @@ async def execute_full_stock_valuation(
     stock_code: str,
     stock_name: str,
     llm_url: str,
-    llm_model: str = "nimble",
+    llm_model: Optional[str] = None,
     account_no: Optional[str] = None,
     account_code: str = "01",
     custom_params: Optional[dict] = None
@@ -308,13 +308,14 @@ async def execute_full_stock_valuation(
 async def call_nimble_systemone(
     state: Dict[str, Any],
     endpoint_url: str = "http://localhost:11434/v1/systemone",
-    llm_model: str = "nimble"
+    llm_model: Optional[str] = None
 ) -> Dict[str, Any]:
     """
     Nimble /v1/systemone API 규격에 맞추어 상태 판정을 요청합니다.
     """
+    model = (llm_model or os.getenv("DECISION_MODEL") or "nimble").strip()
     payload = {
-        "model": llm_model,
+        "model": model,
         "state": state,
         "questions": {
             "action_stage": {

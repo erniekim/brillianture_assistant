@@ -268,15 +268,21 @@ def _call_target_for(user_id: int) -> str:
 
 
 async def announce_daily_update_by_call(user_id: int, text: str) -> bool:
-    """Best-effort: call the user's mapped number and read a compressed brief.
+    """Best-effort: read a compressed brief aloud, then the caller sends Telegram.
 
-    The target number comes from ``VOICE_CALL_TARGETS`` / the JSON mapping file;
-    only ``VOICE_DAILY_CALL_USER_ID`` falls back to the legacy
-    ``VOICE_CALL_TARGET``. The spoken script keeps only the key items and
-    today/tomorrow schedule so the call stays short. Returns True only when the
-    whole announcement was delivered. Any failure or interruption (unanswered,
-    rejected, hung up) returns False so the caller can continue with Telegram
-    only.
+    Delivery path is chosen by ``VOICE_DAILY_CALL_VIA_APP`` (default 0):
+    - 0: WhatsApp bridge ``POST /call`` to the user's mapped number. The target
+      number comes from ``VOICE_CALL_TARGETS`` / the JSON mapping file; only
+      ``VOICE_DAILY_CALL_USER_ID`` falls back to the legacy ``VOICE_CALL_TARGET``.
+      Returns True only when the whole announcement was delivered.
+    - 1: AgentChat app call via ``POST /api/voice/call`` (records a pending call
+      for the app's background polling + tries APNs). No phone number is needed;
+      the session is ``user_assistant_<user_id>`` so the app opens that chat.
+      Returns True when the call was recorded.
+
+    The spoken script keeps only the key items and today/tomorrow schedule so
+    the call stays short. Any failure returns False so the caller can continue
+    with Telegram only.
     """
     enabled = os.getenv("VOICE_DAILY_CALL_ENABLED", "1").strip().lower() not in (
         "0",
@@ -285,8 +291,7 @@ async def announce_daily_update_by_call(user_id: int, text: str) -> bool:
         "off",
         "",
     )
-    target = _call_target_for(user_id)
-    if not enabled or not target:
+    if not enabled:
         return False
 
     lang = "ko" if i18n.is_korean() else "en"
@@ -305,8 +310,83 @@ async def announce_daily_update_by_call(user_id: int, text: str) -> bool:
     if not plain:
         return False
 
+    if _env_enabled("VOICE_DAILY_CALL_VIA_APP", False):
+        return await _announce_via_app(user_id, plain, lang)
+    return await _announce_via_whatsapp(user_id, plain, lang)
+
+
+def _app_api_candidates() -> list[str]:
+    """App voice-call API URLs: configured value, then localhost, then the service name."""
+    raw = os.getenv("VOICE_APP_API_URL", "http://localhost:8790")
+    urls = [u.strip().rstrip("/") for u in raw.split(",") if u.strip()]
+    if not urls:
+        urls = ["http://localhost:8790"]
+    if not any("chat-agent" in u for u in urls):
+        urls.append("http://chat-agent:8790")
+    return urls
+
+
+async def _announce_via_app(user_id: int, text: str, lang: str) -> bool:
+    """Place an AgentChat app voice call for the daily brief.
+
+    Fire-and-forget: ``POST /api/voice/call`` returns as soon as the pending
+    call is recorded, so this never blocks the Telegram brief that follows.
+    """
+    session_id = f"user_assistant_{user_id}"
+    payload = {"text": text, "lang": lang, "session_id": session_id}
+    headers: dict[str, str] = {}
+    token = os.getenv("AGENT_API_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        import httpx
+    except Exception as exc:
+        print(f"⚠️ [DailyCall] app call failed for user {user_id}: {exc}; sending Telegram only")
+        return False
+
+    res = None
+    data: dict = {}
+    for base in _app_api_candidates():
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                res = await client.post(base + "/api/voice/call", json=payload, headers=headers)
+            ctype = res.headers.get("content-type", "")
+            data = res.json() if ctype.startswith("application/json") else {}
+            break
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            res = None
+            data = {}
+            print(f"⚠️ [DailyCall] app API unreachable at {base}: {exc}; trying next")
+        except Exception as exc:
+            print(f"⚠️ [DailyCall] app call failed for user {user_id}: {exc}; sending Telegram only")
+            return False
+
+    if res is None:
+        print(f"⚠️ [DailyCall] app call failed for user {user_id}; sending Telegram only")
+        return False
+
+    ok = res.status_code == 200 and data.get("status") == "ok"
+    if ok:
+        print(
+            f"📞 [DailyCall] app call placed for user {user_id} "
+            f"(session {session_id}, pushed={data.get('pushed', 0)})"
+        )
+    else:
+        print(
+            f"⚠️ [DailyCall] app call skipped for user {user_id}: "
+            f"{data.get('status', res.status_code)} {data.get('error', '')}"
+        )
+    return ok
+
+
+async def _announce_via_whatsapp(user_id: int, text: str, lang: str) -> bool:
+    """Call the user's mapped number through the WhatsApp bridge."""
+    target = _call_target_for(user_id)
+    if not target:
+        return False
+
     payload = {
-        "text": plain,
+        "text": text,
         "lang": lang,
         "target": target,
     }

@@ -135,7 +135,7 @@ async def run_managed_agent(user_input: str, history: list, status_msg, model, u
     }
     
     is_reasoning = getattr(shared_env, "REASONING_MODES", False)
-    is_user_log = await check_should_log_user_input(user_input, llm_url=shared_env.get_server_host("studio"))
+    is_user_log = await check_should_log_user_input(user_input, llm_url=shared_env.get_server_host(os.getenv("DECISION_SERVER") or "studio"))
 
     if is_user_log:
         await status_msg.edit_text(i18n.localize("**사용자 입력 로그 저장 중..**", "**Saving user input log...**"), parse_mode="Markdown")
@@ -615,7 +615,7 @@ Rules:
                 should_continue = await check_should_continue_tool_calls(
                     accumulated_content,
                     user_input=user_input,
-                    llm_url=shared_env.get_server_host("studio"),
+                    llm_url=shared_env.get_server_host(os.getenv("DECISION_SERVER") or "studio"),
                 )
 
                 if should_continue:
