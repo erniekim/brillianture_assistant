@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brillianture Assistant | Your whole day, in one conversation</title>
+  <meta name="description" content="Brillianture Assistant is an open-source, self-hosted personal AI agent that runs on local models on your own machine. Morning briefs, expenses, schedule, mail, stocks, wiki, and a team of agents in one conversation.">
+  <link rel="canonical" href="https://erniekim.github.io/brillianture_assistant/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Brillianture Assistant">
+  <meta property="og:description" content="Your whole day, in one conversation. A self-hosted personal AI agent powered by local models.">
+  <meta property="og:url" content="https://erniekim.github.io/brillianture_assistant/">
+  <meta property="og:image" content="https://i.ytimg.com/vi/VnAogNIwYh4/hqdefault.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17111f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='24' fill='%23ff8a3d'/%3E%3Cpath d='M12 28c3-13 37-13 40 0-13 5-27 5-40 0Z' fill='%237c4dff'/%3E%3Ccircle cx='32' cy='13' r='6' fill='%23b388ff'/%3E%3Ccircle cx='24' cy='38' r='3' fill='%2317111f'/%3E%3Ccircle cx='40' cy='38' r='3' fill='%2317111f'/%3E%3Cpath d='M25 47c4 4 10 4 14 0' fill='none' stroke='%2317111f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Brillianture Assistant",
+    "applicationCategory": "ProductivityApplication",
+    "operatingSystem": "macOS, Linux, Docker",
+    "license": "https://github.com/erniekim/brillianture_assistant/blob/main/LICENSE",
+    "codeRepository": "https://github.com/erniekim/brillianture_assistant",
+    "author": {"@type": "Person", "name": "Ernie Kim"},
+    "description": "An open-source, self-hosted personal AI agent powered by local models."
+  }
+  </script>
+  <style>
+    :root{
+      --bg:#17111f; --bg2:#21162f; --panel:#261a38; --panel2:#2e2044;
+      --text:#fff8f0; --muted:#cfc3dd; --faint:#a99bbd;
+      --orange:#ff8a3d; --orange2:#ffb067; --purple:#8b5cf6; --purple2:#b388ff;
+      --red:#ef4444; --green:#55d6a4; --line:rgba(255,255,255,.13);
+      --shadow:0 24px 70px rgba(0,0,0,.35); --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:radial-gradient(900px 520px at 85% -5%,rgba(139,92,246,.38),transparent 60%),radial-gradient(760px 460px at 0 18%,rgba(255,138,61,.20),transparent 55%),var(--bg);color:var(--text);font-family:Inter,ui-sans-system,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.65}
+    a{color:inherit}
+    .wrap{width:min(1160px,calc(100% - 40px));margin:0 auto}
+    header{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:rgba(23,17,31,.78);border-bottom:1px solid var(--line)}
+    nav{min-height:68px;display:flex;align-items:center;gap:28px}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+    .mark{width:38px;height:38px;flex:0 0 auto}
+    .navlinks{display:flex;gap:22px;margin-left:auto;color:var(--muted);font-size:.94rem}
+    .navlinks a{text-decoration:none}.navlinks a:hover{color:#fff}
+    .lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:rgba(255,255,255,.05)}
+    .lang button{border:0;background:transparent;color:var(--muted);padding:6px 11px;border-radius:999px;cursor:pointer;font-weight:750}
+    .lang button.active{background:var(--orange);color:#241126}
+    .hero{padding:86px 0 64px;display:grid;grid-template-columns:1.08fr .92fr;gap:54px;align-items:center}
+    .eyebrow{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(255,176,103,.35);background:rgba(255,138,61,.10);color:#ffd2ad;border-radius:999px;padding:7px 12px;font-size:.86rem;font-weight:750}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 5px rgba(85,214,164,.14)}
+    h1{font-size:clamp(3rem,7vw,5.7rem);line-height:.98;letter-spacing:-.055em;margin:24px 0 22px}
+    h1 .accent{color:var(--orange2)}
+    .lead{font-size:clamp(1.08rem,2vw,1.28rem);color:var(--muted);max-width:680px;margin:0}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 20px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:999px;padding:13px 20px;text-decoration:none;font-weight:800;border:1px solid var(--line);background:rgba(255,255,255,.06)}
+    .btn.primary{background:var(--orange);border-color:var(--orange);color:#2a1408}
+    .btn:hover{transform:translateY(-1px)}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;color:var(--faint);font-size:.88rem}
+    .chip{border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:rgba(255,255,255,.035)}
+    .demo{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid var(--line);border-radius:32px;padding:22px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+    .demo:before{content:"";position:absolute;inset:auto -80px -120px auto;width:260px;height:260px;border-radius:50%;background:rgba(255,138,61,.28);filter:blur(30px)}
+    .demo-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;position:relative}
+    .avatar{width:52px;height:52px}
+    .demo-head b{display:block;line-height:1.25}.demo-head span{color:var(--muted);font-size:.9rem}
+    .bubble{position:relative;border-radius:20px;padding:16px 18px;margin:12px 0;max-width:92%}
+    .bubble.user{margin-left:auto;background:var(--purple);border-bottom-right-radius:6px}
+    .bubble.agent{background:rgba(12,8,18,.48);border:1px solid var(--line);border-bottom-left-radius:6px}
+    .bubble small{display:block;color:#ffd2ad;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px}
+    .brief{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:13px}
+    .brief div{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:15px;padding:11px}
+    .brief b{display:block;font-size:.88rem}.brief span{color:var(--muted);font-size:.82rem;line-height:1.35;display:block}
+    section{padding:72px 0}
+    .section-head{max-width:760px;margin-bottom:34px}
+    .kicker{color:var(--orange2);font-weight:850;letter-spacing:.09em;text-transform:uppercase;font-size:.8rem}
+    h2{font-size:clamp(2rem,4.4vw,3.35rem);line-height:1.08;letter-spacing:-.04em;margin:10px 0 14px}
+    .section-head p{color:var(--muted);font-size:1.06rem;margin:0}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .card{background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.028));border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+    .card .icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,138,61,.14);color:var(--orange2);font-weight:900;margin-bottom:16px}
+    .card h3{margin:0 0 8px;font-size:1.14rem;letter-spacing:-.02em}
+    .card p{margin:0;color:var(--muted)}
+    .prompt{margin-top:16px;background:#120c19;border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:#ffd9ba;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88rem;overflow-wrap:anywhere}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:stretch}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:30px}
+    .panel.orange{background:linear-gradient(145deg,#3a2135,#2a183d)}
+    .checklist{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:15px}
+    .checklist li{display:flex;gap:12px;color:var(--muted)}
+    .check{flex:0 0 auto;width:25px;height:25px;border-radius:50%;background:rgba(85,214,164,.15);color:var(--green);display:grid;place-items:center;font-weight:900}
+    .note{border-left:3px solid var(--orange);padding:4px 0 4px 16px;color:var(--muted);margin-top:24px}
+    .flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:14px;align-items:center}
+    .flow .node{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;min-height:168px}
+    .flow .node b{display:block;margin-bottom:8px}.flow .node span{color:var(--muted);font-size:.94rem}
+    .arrow{color:var(--orange2);font-size:1.7rem;font-weight:900}
+    .videos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .video{text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+    .video img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+    .video div{padding:18px}.video b{display:block;line-height:1.35}.video span{color:var(--muted);font-size:.92rem}
+    .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .step{background:#120c19;border:1px solid var(--line);border-radius:24px;padding:24px}
+    .num{width:36px;height:36px;border-radius:50%;background:var(--orange);color:#2a1408;display:grid;place-items:center;font-weight:900;margin-bottom:16px}
+    code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0913;border:1px solid var(--line);border-radius:16px;padding:16px;color:#ffd9ba;line-height:1.55}
+    .status{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .status .card p{font-size:.96rem}
+    details{border-top:1px solid var(--line);padding:20px 2px}
+    details:last-child{border-bottom:1px solid var(--line)}
+    summary{cursor:pointer;font-weight:800;font-size:1.05rem}
+    details p{color:var(--muted);margin:10px 0 0;max-width:860px}
+    .cta{text-align:center;background:radial-gradient(600px 280px at 50% 0,rgba(255,138,61,.28),transparent 65%),var(--panel);border:1px solid var(--line);border-radius:34px;padding:54px 28px}
+    .cta p{color:var(--muted);max-width:680px;margin:0 auto}
+    .cta .actions{justify-content:center;margin-bottom:0}
+    footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--faint)}
+    .foot{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+    .foot nav{margin-left:auto;display:flex;gap:18px;min-height:auto}
+    .foot a{text-decoration:none}.foot a:hover{color:#fff}
+    @media(max-width:900px){
+      .navlinks{display:none}.hero{grid-template-columns:1fr;padding-top:56px}.grid,.videos,.steps,.status{grid-template-columns:1fr 1fr}
+      .split{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg);justify-self:center}.flow .node{min-height:auto}
+    }
+    @media(max-width:620px){
+      .wrap{width:calc(100% - 28px)} .brand span{max-width:190px;line-height:1.15} .grid,.videos,.steps,.status{grid-template-columns:1fr}
+      .brief{grid-template-columns:1fr} section{padding:52px 0}.hero{padding-bottom:42px}.demo{padding:16px}.panel{padding:23px}
+      .foot nav{margin-left:0}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="brand" href="#top" aria-label="Brillianture Assistant home">
+        <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="37" r="23" fill="#ff8a3d"/><path d="M12 29c3-13 37-13 40 0-13 5-27 5-40 0Z" fill="#7c4dff"/><circle cx="32" cy="13" r="6" fill="#b388ff"/><circle cx="24" cy="39" r="3" fill="#17111f"/><circle cx="40" cy="39" r="3" fill="#17111f"/><path d="M25 48c4 4 10 4 14 0" fill="none" stroke="#17111f" stroke-width="3" stroke-linecap="round"/></svg>
+        <span>Brillianture Assistant</span>
+      </a>
+      <div class="navlinks">
+        <a href="#features" data-en="Features" data-ko="기능">Features</a>
+        <a href="#why-local" data-en="Why local" data-ko="왜 로컬인가">Why local</a>
+        <a href="#videos" data-en="Videos" data-ko="영상">Videos</a>
+        <a href="#quick-start" data-en="Quick start" data-ko="시작하기">Quick start</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="lang" aria-label="Language">
+        <button id="lang-en" class="active" type="button">EN</button>
+        <button id="lang-ko" type="button">한국어</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow"><span class="dot"></span><span data-en="Open source · Self-hosted · Local LLM" data-ko="오픈소스 · 셀프호스팅 · 로컬 모델">Open source · Self-hosted · Local LLM</span></span>
+      <h1><span data-en="Your whole day," data-ko="하루 전체를,">Your whole day,</span><br><span class="accent" data-en="in one conversation." data-ko="하나의 대화로.">in one conversation.</span></h1>
+      <p class="lead" data-en="Brillianture Assistant is a personal AI agent that runs on your own machine with local models. Ask for a morning plan, log an expense from a receipt, search your notes, or give one goal to a small team of agents." data-ko="Brillianture Assistant는 내 컴퓨터에서 로컬 모델로 돌아가는 개인 AI 에이전트입니다. 아침 계획을 세우고, 영수증 사진으로 지출을 기록하고, 메모를 찾고, 목표 하나를 에이전트 팀에 맡길 수 있습니다.">Brillianture Assistant is a personal AI agent that runs on your own machine with local models. Ask for a morning plan, log an expense from a receipt, search your notes, or give one goal to a small team of agents.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/erniekim/brillianture_assistant" data-en="View on GitHub" data-ko="GitHub에서 보기">View on GitHub</a>
+        <a class="btn" href="https://www.youtube.com/watch?v=VnAogNIwYh4" data-en="Watch the walkthrough" data-ko="소개 영상 보기">Watch the walkthrough</a>
+      </div>
+      <div class="chips">
+        <span class="chip">MIT License</span><span class="chip">Docker</span><span class="chip">Ollama / local models</span>
+        <span class="chip">Telegram</span><span class="chip">Web UI</span><span class="chip">English / 한국어</span>
+      </div>
+    </div>
+
+    <div class="demo" aria-label="Example morning brief">
+      <div class="demo-head">
+        <svg class="avatar" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="37" r="23" fill="#ff8a3d"/><path d="M12 29c3-13 37-13 40 0-13 5-27 5-40 0Z" fill="#7c4dff"/><circle cx="32" cy="13" r="6" fill="#b388ff"/><circle cx="24" cy="39" r="3" fill="#17111f"/><circle cx="40" cy="39" r="3" fill="#17111f"/><path d="M25 48c4 4 10 4 14 0" fill="none" stroke="#17111f" stroke-width="3" stroke-linecap="round"/><rect x="43" y="48" width="16" height="11" rx="2" fill="#ef4444"/></svg>
+        <div><b>Brillianture Assistant</b><span data-en="Running at home, ready in the morning" data-ko="집에서 돌아가며 아침을 준비합니다">Running at home, ready in the morning</span></div>
+      </div>
+      <div class="bubble user"><code>/user_assist</code></div>
+      <div class="bubble agent">
+        <small data-en="Today's plan" data-ko="오늘의 계획">Today's plan</small>
+        <span data-en="I checked your schedule, the weather, and your notes. Here is the day in one view." data-ko="일정과 날씨, 메모를 확인했습니다. 오늘 하루를 한눈에 정리했어요.">I checked your schedule, the weather, and your notes. Here is the day in one view.</span>
+        <div class="brief">
+          <div><b data-en="Schedule" data-ko="일정">Schedule</b><span data-en="Meetings and open time" data-ko="회의와 비어 있는 시간">Meetings and open time</span></div>
+          <div><b data-en="Weather" data-ko="날씨">Weather</b><span data-en="What to prepare before leaving" data-ko="나가기 전에 챙길 것">What to prepare before leaving</span></div>
+          <div><b data-en="Budget" data-ko="예산">Budget</b><span data-en="Recent spending at a glance" data-ko="최근 지출 한눈에 보기">Recent spending at a glance</span></div>
+        </div>
+      </div>
+      <div class="bubble user" data-en="Can we take this product to market?" data-ko="이 제품을 시장에 내놓을 수 있을까?">Can we take this product to market?</div>
+      <div class="bubble agent"><small>Company Mode</small><span data-en="The agent team split the goal, researched in parallel, and is building the report." data-ko="에이전트 팀이 목표를 나눠 맡고, 동시에 조사하면서 보고서를 만들고 있습니다.">The agent team split the goal, researched in parallel, and is building the report.</span></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker" data-en="What it does" data-ko="무엇을 하나요">What it does</div>
+        <h2 data-en="The routines you repeat, handled in conversation" data-ko="반복되는 일상을 대화로 처리합니다">The routines you repeat, handled in conversation</h2>
+        <p data-en="Start with the morning brief. Add the tools you actually use, one at a time. Each agent can use a different local model for chat, planning, coding, search, or analysis." data-ko="아침 브리프부터 시작하면 됩니다. 실제로 쓰는 도구를 하나씩 붙이면 됩니다. 대화와 계획, 코딩, 검색, 분석을 맡은 에이전트마다 다른 로컬 모델을 쓸 수 있습니다.">Start with the morning brief. Add the tools you actually use, one at a time. Each agent can use a different local model for chat, planning, coding, search, or analysis.</p>
+      </div>
+      <div class="grid">
+        <article class="card"><div class="icon">01</div><h3 data-en="Morning brief" data-ko="아침 브리프">Morning brief</h3><p data-en="Schedule, weather, notes, and budget come back as one plan for the day." data-ko="일정과 날씨, 메모, 예산을 확인해 오늘의 계획으로 답합니다.">Schedule, weather, notes, and budget come back as one plan for the day.</p><div class="prompt">/user_assist</div></article>
+        <article class="card"><div class="icon">02</div><h3 data-en="Household records" data-ko="집안 기록">Household records</h3><p data-en="Log expenses and income, keep inventory, and check low stock or expiry dates." data-ko="지출과 수입을 기록하고 재고를 관리합니다. 부족한 재료와 유통기한도 확인할 수 있습니다.">Log expenses and income, keep inventory, and check low stock or expiry dates.</p><div class="prompt" data-en="Log this receipt photo as groceries" data-ko="이 영수증 사진을 식비로 기록해줘">Log this receipt photo as groceries</div></article>
+        <article class="card"><div class="icon">03</div><h3 data-en="Schedule and mail" data-ko="일정과 메일">Schedule and mail</h3><p data-en="Read and update calendars, search mail, and draft or send messages when you ask." data-ko="캘린더를 읽고 고치고, 메일을 찾고, 필요할 때 답장 초안을 만들거나 보냅니다.">Read and update calendars, search mail, and draft or send messages when you ask.</p><div class="prompt" data-en="What needs my reply today?" data-ko="오늘 답장해야 할 메일이 있어?">What needs my reply today?</div></article>
+        <article class="card"><div class="icon">04</div><h3 data-en="Your knowledge base" data-ko="내 지식 저장소">Your knowledge base</h3><p data-en="Markdown wiki, vector search, and a knowledge graph keep notes findable by meaning." data-ko="마크다운 위키와 벡터 검색, 지식 그래프로 메모를 뜻으로 찾을 수 있게 합니다.">Markdown wiki, vector search, and a knowledge graph keep notes findable by meaning.</p><div class="prompt" data-en="Find my notes about local voice agents" data-ko="로컬 음성 에이전트 메모를 찾아줘">Find my notes about local voice agents</div></article>
+        <article class="card"><div class="icon">05</div><h3 data-en="Stocks and research" data-ko="주식과 조사">Stocks and research</h3><p data-en="Quotes, charts, news, and financial statements, with optional Korea Investment &amp; Securities integration." data-ko="시세와 차트, 뉴스, 재무제표를 확인합니다. 한국투자증권 연동은 선택 사항입니다.">Quotes, charts, news, and financial statements, with optional Korea Investment &amp; Securities integration.</p><div class="prompt" data-en="Summarize today's watchlist moves" data-ko="오늘 관심 종목 움직임을 정리해줘">Summarize today's watchlist moves</div></article>
+        <article class="card"><div class="icon">06</div><h3 data-en="Company Mode" data-ko="Company Mode">Company Mode</h3><p data-en="Give one goal to a team of agents. They divide the work, research, and return a report." data-ko="목표 하나를 에이전트 팀에 맡기면 일을 나눠 조사하고 보고서로 돌려줍니다.">Give one goal to a team of agents. They divide the work, research, and return a report.</p><div class="prompt" data-en="Can we take this product to market?" data-ko="이 제품을 시장에 내놓을 수 있을까?">Can we take this product to market?</div></article>
+        <article class="card"><div class="icon">07</div><h3 data-en="Search and browser" data-ko="검색과 브라우저">Search and browser</h3><p data-en="Self-hosted SearXNG search, page reading, and Chrome DevTools browser automation." data-ko="직접 운영하는 SearXNG 검색과 웹페이지 읽기, Chrome DevTools 브라우저 자동화를 지원합니다.">Self-hosted SearXNG search, page reading, and Chrome DevTools browser automation.</p></article>
+        <article class="card"><div class="icon">08</div><h3 data-en="Media generation" data-ko="미디어 생성">Media generation</h3><p data-en="Connect ComfyUI for image and video generation from the same conversation." data-ko="ComfyUI를 연결하면 같은 대화에서 이미지와 영상을 만들 수 있습니다.">Connect ComfyUI for image and video generation from the same conversation.</p></article>
+        <article class="card"><div class="icon">09</div><h3 data-en="Apps and voice" data-ko="앱과 음성">Apps and voice</h3><p data-en="Use Telegram or the web UI today, control it from the Mac app, and follow the iOS companion now in testing." data-ko="텔레그램과 웹 UI로 쓰고 맥 앱에서 제어할 수 있습니다. iOS 동반 앱은 지금 테스트 중입니다.">Use Telegram or the web UI today, control it from the Mac app, and follow the iOS companion now in testing.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="why-local">
+    <div class="wrap split">
+      <div class="panel orange">
+        <div class="kicker" data-en="Why local" data-ko="왜 로컬인가">Why local</div>
+        <h2 data-en="Your agent lives where your data lives" data-ko="에이전트도 데이터도 내 집에 둡니다">Your agent lives where your data lives</h2>
+        <p style="color:var(--muted)" data-en="The agent itself does not need a cloud LLM account. It runs on your machine, stores its records in your databases, and uses the local models you choose." data-ko="에이전트 자체에는 클라우드 LLM 계정이 필요하지 않습니다. 내 컴퓨터에서 돌아가고, 기록은 내 데이터베이스에 남고, 모델도 직접 고른 로컬 모델을 씁니다.">The agent itself does not need a cloud LLM account. It runs on your machine, stores its records in your databases, and uses the local models you choose.</p>
+        <ul class="checklist">
+          <li><span class="check">✓</span><span data-en="A different model for each job, so chat, planning, and search do not have to share one compromise." data-ko="일마다 다른 모델을 쓸 수 있어 대화와 계획, 검색이 하나의 절충안을 나눠 쓰지 않아도 됩니다.">A different model for each job, so chat, planning, and search do not have to share one compromise.</span></li>
+          <li><span class="check">✓</span><span data-en="Open source under the MIT license. Read the code, change it, and keep your own version." data-ko="MIT 라이선스 오픈소스입니다. 코드를 읽고 고쳐서 내 버전으로 운영할 수 있습니다.">Open source under the MIT license. Read the code, change it, and keep your own version.</span></li>
+          <li><span class="check">✓</span><span data-en="Docker brings up the agent with MySQL, Redis, Memgraph, and SearXNG." data-ko="Docker로 에이전트와 MySQL, Redis, Memgraph, SearXNG를 함께 띄웁니다.">Docker brings up the agent with MySQL, Redis, Memgraph, and SearXNG.</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="kicker" data-en="An honest boundary" data-ko="솔직한 경계">An honest boundary</div>
+        <h2 data-en="Local first, connected only where you choose" data-ko="로컬이 기본이고, 연결은 선택입니다">Local first, connected only where you choose</h2>
+        <p style="color:var(--muted)" data-en="Telegram, Google, iCloud, Notion, mail, stock, and media integrations are optional. When you enable one, that service handles the data needed for that feature. The local model and your home databases remain the center of the system." data-ko="텔레그램과 Google, iCloud, Notion, 메일, 주식, 미디어 연동은 선택 사항입니다. 켠 기능에 필요한 데이터는 해당 서비스가 처리합니다. 그래도 시스템의 중심은 로컬 모델과 집에 있는 데이터베이스입니다.">Telegram, Google, iCloud, Notion, mail, stock, and media integrations are optional. When you enable one, that service handles the data needed for that feature. The local model and your home databases remain the center of the system.</p>
+        <div class="note" data-en="Before exposing any API beyond your home network, set a strong token and read the security checklist in the README." data-ko="집 네트워크 밖으로 API를 열기 전에는 강한 토큰을 설정하고 README의 보안 체크리스트를 먼저 읽어주세요.">Before exposing any API beyond your home network, set a strong token and read the security checklist in the README.</div>
+        <div class="actions"><a class="btn" href="https://github.com/erniekim/brillianture_assistant#9-security-checklist-required-before-publishing" data-en="Read the security checklist" data-ko="보안 체크리스트 읽기">Read the security checklist</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker" data-en="How it works" data-ko="작동 방식">How it works</div>
+        <h2 data-en="One conversation, several specialists" data-ko="대화는 하나, 맡은 일은 여럿입니다">One conversation, several specialists</h2>
+      </div>
+      <div class="flow">
+        <div class="node"><b data-en="You" data-ko="사용자">You</b><span data-en="Telegram, web UI, Mac app, and an iOS companion in testing." data-ko="텔레그램과 웹 UI, 맥 앱으로 씁니다. iOS 동반 앱은 테스트 중입니다.">Telegram, web UI, Mac app, and an iOS companion in testing.</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><b data-en="Agent runners" data-ko="에이전트 실행기">Agent runners</b><span data-en="Planning, tool use, scheduled work, and Company Mode coordinate the job." data-ko="계획과 도구 사용, 예약 작업, Company Mode가 일을 조율합니다.">Planning, tool use, scheduled work, and Company Mode coordinate the job.</span></div>
+        <div class="arrow">→</div>
+        <div class="node"><b data-en="Local models and data" data-ko="로컬 모델과 데이터">Local models and data</b><span data-en="Ollama or another local model server, with MySQL, Qdrant, Memgraph, and SearXNG at home." data-ko="Ollama 같은 로컬 모델 서버와 집에 있는 MySQL, Qdrant, Memgraph, SearXNG를 씁니다.">Ollama or another local model server, with MySQL, Qdrant, Memgraph, and SearXNG at home.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="videos">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker" data-en="Watch" data-ko="영상">Watch</div>
+        <h2 data-en="See a real day with the agent" data-ko="실제로 쓰는 하루를 보세요">See a real day with the agent</h2>
+        <p data-en="Full walkthroughs in English and Korean, plus a short look at Company Mode." data-ko="영어와 한국어 풀영상, Company Mode를 짧게 보여주는 영상이 있습니다.">Full walkthroughs in English and Korean, plus a short look at Company Mode.</p>
+      </div>
+      <div class="videos">
+        <a class="video" href="https://www.youtube.com/watch?v=VnAogNIwYh4"><img src="https://i.ytimg.com/vi/VnAogNIwYh4/hqdefault.jpg" alt="Brillianture Assistant English walkthrough thumbnail" loading="lazy"><div><b>Brillianture Assistant: Your Whole Day, in One Conversation</b><span data-en="English walkthrough · 3:40" data-ko="영어 풀영상 · 3:40">English walkthrough · 3:40</span></div></a>
+        <a class="video" href="https://www.youtube.com/watch?v=OaPvikumgro"><img src="https://i.ytimg.com/vi/OaPvikumgro/hqdefault.jpg" alt="Brillianture Assistant 한국어 소개 영상 썸네일" loading="lazy"><div><b data-en="Brillianture Assistant Korean walkthrough" data-ko="Brillianture Assistant 한국어 풀영상">Brillianture Assistant Korean walkthrough</b><span data-en="Korean walkthrough" data-ko="한국어 풀영상">Korean walkthrough</span></div></a>
+        <a class="video" href="https://www.youtube.com/shorts/jM7qYpU6F_Q"><img src="https://i.ytimg.com/vi/jM7qYpU6F_Q/hqdefault.jpg" alt="Company Mode short video thumbnail" loading="lazy"><div><b>Company Mode</b><span data-en="One goal, a team of agents · Short" data-ko="목표 하나를 에이전트 팀이 맡습니다 · 쇼츠">One goal, a team of agents · Short</span></div></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="quick-start">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker" data-en="Quick start" data-ko="시작하기">Quick start</div>
+        <h2 data-en="Run it on your own machine" data-ko="내 컴퓨터에서 직접 실행하세요">Run it on your own machine</h2>
+        <p data-en="You need Docker, a local model server such as Ollama, and a Telegram bot token. The first-run script creates your environment file and stops so you can fill in your own values." data-ko="Docker와 Ollama 같은 로컬 모델 서버, 텔레그램 봇 토큰이 필요합니다. 첫 실행 스크립트가 환경 파일을 만들고 멈추면 자기 값을 채우면 됩니다.">You need Docker, a local model server such as Ollama, and a Telegram bot token. The first-run script creates your environment file and stops so you can fill in your own values.</p>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><h3 data-en="Clone the repository" data-ko="저장소 받기">Clone the repository</h3><pre>git clone https://github.com/erniekim/brillianture_assistant.git
+cd brillianture_assistant</pre></div>
+        <div class="step"><div class="num">2</div><h3 data-en="Create your settings" data-ko="내 설정 만들기">Create your settings</h3><pre>./first_run.sh</pre><p style="color:var(--muted)" data-en="Edit .env with your Telegram token, local model host, and database passwords." data-ko=".env에 텔레그램 토큰과 로컬 모델 주소, 데이터베이스 비밀번호를 넣습니다.">Edit .env with your Telegram token, local model host, and database passwords.</p></div>
+        <div class="step"><div class="num">3</div><h3 data-en="Start the agent" data-ko="에이전트 시작">Start the agent</h3><pre>./first_run.sh</pre><p style="color:var(--muted)" data-en="Docker starts the services. Then send /user_assist and plan the day." data-ko="Docker가 서비스를 시작합니다. 그다음 /user_assist를 보내 하루를 계획하면 됩니다.">Docker starts the services. Then send /user_assist and plan the day.</p></div>
+      </div>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/erniekim/brillianture_assistant#3-quick-start-docker-recommended" data-en="Full setup guide" data-ko="전체 설치 안내">Full setup guide</a>
+        <a class="btn" href="https://github.com/erniekim/brillianture_assistant/blob/main/README.ko.md" data-en="Korean README" data-ko="한국어 README">Korean README</a>
+        <a class="btn" href="https://github.com/erniekim/brillianture_assistant/raw/main/mac_app/Brillianture%20Assistant-1.0.0.dmg" data-en="Download the Mac app" data-ko="맥 앱 내려받기">Download the Mac app</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker" data-en="Project status" data-ko="프로젝트 상태">Project status</div>
+        <h2 data-en="Built in the open, used every day" data-ko="공개해서 만들고, 매일 씁니다">Built in the open, used every day</h2>
+      </div>
+      <div class="status">
+        <article class="card"><h3 data-en="Available now" data-ko="지금 쓸 수 있는 것">Available now</h3><p data-en="The self-hosted agent, Docker setup, Telegram and web interfaces, Mac app, English and Korean documentation." data-ko="셀프호스팅 에이전트와 Docker 설치, 텔레그램과 웹 화면, 맥 앱, 영어와 한국어 문서가 공개돼 있습니다.">The self-hosted agent, Docker setup, Telegram and web interfaces, Mac app, English and Korean documentation.</p></article>
+        <article class="card"><h3 data-en="In testing" data-ko="테스트 중인 것">In testing</h3><p data-en="An iOS companion for chat and voice calls with your own server. The hard part is making the call feel natural on local models." data-ko="내 서버와 채팅하고 음성 통화를 하는 iOS 동반 앱을 테스트하고 있습니다. 로컬 모델로 통화 느낌을 자연스럽게 만드는 일이 어렵습니다.">An iOS companion for chat and voice calls with your own server. The hard part is making the call feel natural on local models.</p></article>
+        <article class="card"><h3 data-en="Feedback wanted" data-ko="의견을 듣고 싶은 것">Feedback wanted</h3><p data-en="Where does setup break? Where does a local agent feel slow, forgetful, or weak with tools? Open an issue with what you tried." data-ko="설치에서 어디가 막히는지, 로컬 에이전트가 어디서 느리고 잊어버리고 도구 사용이 약한지 알려주세요. 시도한 내용을 적어 이슈를 열어주면 됩니다.">Where does setup break? Where does a local agent feel slow, forgetful, or weak with tools? Open an issue with what you tried.</p></article>
+      </div>
+      <div class="note" data-en="A Korean book about building Brillianture Assistant, 『내 하루를 맡길 AI를, 내 집에서 만들다』, is in preparation." data-ko="Brillianture Assistant를 만든 과정을 담은 책 『내 하루를 맡길 AI를, 내 집에서 만들다』를 준비하고 있습니다.">A Korean book about building Brillianture Assistant, 『내 하루를 맡길 AI를, 내 집에서 만들다』, is in preparation.</div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">FAQ</div><h2 data-en="Questions people ask first" data-ko="먼저 묻는 질문">Questions people ask first</h2></div>
+      <details><summary data-en="Do I need a cloud LLM account?" data-ko="클라우드 LLM 계정이 필요한가요?">Do I need a cloud LLM account?</summary><p data-en="No. The agent is designed around local models. Optional integrations may use their own services, but the model running the agent can stay on your machine." data-ko="필요하지 않습니다. 에이전트는 로컬 모델을 중심으로 만들었습니다. 선택 연동은 각 서비스를 쓸 수 있지만, 에이전트를 돌리는 모델은 내 컴퓨터에 둘 수 있습니다.">No. The agent is designed around local models. Optional integrations may use their own services, but the model running the agent can stay on your machine.</p></details>
+      <details><summary data-en="Is this a hosted service I can sign up for?" data-ko="가입해서 쓰는 호스팅 서비스인가요?">Is this a hosted service I can sign up for?</summary><p data-en="No. Brillianture Assistant is open-source software you run yourself. That is the point: your machine, your models, your records." data-ko="아닙니다. 직접 실행하는 오픈소스 소프트웨어입니다. 내 컴퓨터와 내 모델, 내 기록으로 운영하는 것이 핵심입니다.">No. Brillianture Assistant is open-source software you run yourself. That is the point: your machine, your models, your records.</p></details>
+      <details><summary data-en="What hardware do I need?" data-ko="어떤 컴퓨터가 필요한가요?">What hardware do I need?</summary><p data-en="It depends on the local models you choose. Smaller models run on modest hardware; larger planning and coding models need more memory. Start with one model that fits your machine, then split jobs across models as you grow." data-ko="고르는 로컬 모델에 따라 다릅니다. 작은 모델은 사양이 높지 않은 컴퓨터에서도 돌고, 큰 계획·코딩 모델은 메모리가 더 필요합니다. 컴퓨터에 맞는 모델 하나로 시작해 일이 늘면 모델을 나누면 됩니다.">It depends on the local models you choose. Smaller models run on modest hardware; larger planning and coding models need more memory. Start with one model that fits your machine, then split jobs across models as you grow.</p></details>
+      <details><summary data-en="Can I use it in Korean?" data-ko="한국어로 쓸 수 있나요?">Can I use it in Korean?</summary><p data-en="Yes. The interface and responses support Korean and English, and the repository includes a Korean README." data-ko="네. 화면과 응답은 한국어와 영어를 지원하고, 저장소에는 한국어 README도 있습니다.">Yes. The interface and responses support Korean and English, and the repository includes a Korean README.</p></details>
+      <details><summary data-en="How can I help?" data-ko="어떻게 도울 수 있나요?">How can I help?</summary><p data-en="Try the setup, open an issue where it breaks, or send a pull request. If it becomes part of your day, a GitHub star helps other self-hosters find it." data-ko="직접 설치해 보고 막히는 곳을 이슈로 남기거나 풀 리퀘스트를 보내주세요. 매일 쓰게 된다면 GitHub 별이 다른 셀프호스터가 찾는 데 도움이 됩니다.">Try the setup, open an issue where it breaks, or send a pull request. If it becomes part of your day, a GitHub star helps other self-hosters find it.</p></details>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="cta">
+        <h2 data-en="Give your day to an agent that lives at home" data-ko="집에 사는 에이전트에게 하루를 맡겨보세요">Give your day to an agent that lives at home</h2>
+        <p data-en="Clone it, point it at a local model, and send the first morning message. Then tell us where it breaks." data-ko="저장소를 받고 로컬 모델을 연결한 뒤 첫 아침 메시지를 보내보세요. 막히는 곳이 있으면 알려주세요.">Clone it, point it at a local model, and send the first morning message. Then tell us where it breaks.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/erniekim/brillianture_assistant" data-en="Get Brillianture Assistant" data-ko="Brillianture Assistant 받기">Get Brillianture Assistant</a>
+          <a class="btn" href="https://github.com/erniekim/brillianture_assistant/issues" data-en="Open an issue" data-ko="이슈 열기">Open an issue</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div><b style="color:var(--text)">Brillianture Assistant</b><br><span data-en="Built by Ernie Kim in Seoul. MIT License." data-ko="서울에서 Ernie Kim이 만들고 있습니다. MIT 라이선스.">Built by Ernie Kim in Seoul. MIT License.</span></div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/erniekim/brillianture_assistant">GitHub</a>
+      <a href="privacy.html" data-en="Privacy" data-ko="개인정보">Privacy</a>
+      <a href="support.html" data-en="Support" data-ko="지원">Support</a>
+      <a href="https://github.com/erniekim/brillianture_assistant/blob/main/LICENSE" data-en="License" data-ko="라이선스">License</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  const buttons = {en: document.getElementById('lang-en'), ko: document.getElementById('lang-ko')};
+  function setLang(lang){
+    document.documentElement.lang = lang === 'ko' ? 'ko' : 'en';
+    document.querySelectorAll('[data-en]').forEach(el => { el.textContent = el.dataset[lang] || el.dataset.en; });
+    buttons.en.classList.toggle('active', lang === 'en');
+    buttons.ko.classList.toggle('active', lang === 'ko');
+    document.title = lang === 'ko' ? 'Brillianture Assistant | 하루 전체를, 하나의 대화로' : 'Brillianture Assistant | Your whole day, in one conversation';
+    try { localStorage.setItem('brillianture-lang', lang); } catch(e) {}
+  }
+  buttons.en.addEventListener('click', () => setLang('en'));
+  buttons.ko.addEventListener('click', () => setLang('ko'));
+  let saved = null;
+  try { saved = localStorage.getItem('brillianture-lang'); } catch(e) {}
+  setLang(saved === 'ko' || (!saved && navigator.language && navigator.language.toLowerCase().startsWith('ko')) ? 'ko' : 'en');
+</script>
+</body>
+</html>
